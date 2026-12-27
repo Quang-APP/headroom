@@ -1,0 +1,9 @@
+//! Plays one note of every instrument in a folder and tells how loud and how high it is.
+use std::path::*; use std::sync::Arc;
+fn walk(d: &Path, o: &mut Vec<PathBuf>) { for e in std::fs::read_dir(d).unwrap().flatten() { let p = e.path(); if p.is_dir() { walk(&p, o); } else if p.extension().is_some_and(|x| x == "sfz") { o.push(p); } } }
+fn main() {
+    let mut v = vec![]; walk(Path::new(&std::env::args().nth(1).unwrap()), &mut v); v.sort();
+    for p in v { let t = std::time::Instant::now(); let set = engine::files::sfz(&p, &|p| { let mut s = engine::files::read(p)?; s.pack(); Ok(Arc::new(s)) }).unwrap(); let ms = t.elapsed().as_millis(); let mut seen = std::collections::HashSet::new(); let mem: usize = set.regions.iter().filter(|r| seen.insert(Arc::as_ptr(&r.sample))).map(|r| r.sample.len() * 4).sum(); let lo = set.regions.iter().map(|r| r.root as i32).min().unwrap(); let hi = set.regions.iter().map(|r| r.root as i32).max().unwrap(); let set = Arc::new(set); let mut out = format!("{:28} {:3}..{:3} {:4} MB {:5} ms ", p.file_stem().unwrap().to_string_lossy(), lo, hi, mem >> 20, ms);
+        for key in [lo as u8, ((lo + hi) / 2) as u8, hi as u8] { for vel in [0.3f32, 0.8] { let d = song::Device::new("keys"); let mut k = dsp::make("keys", 48000.0, &d.v).unwrap(); k.load(dsp::Material::Many(set.clone())); let n = 48000; let (mut l, mut r) = (vec![0.0; n], vec![0.0; n]); for (b, (a, z)) in l.chunks_mut(256).zip(r.chunks_mut(256)).enumerate() { let ev = if b == 0 { vec![dsp::Event { at: 0, ev: dsp::Ev::On { id: 1, key, vel, pan: 0.0, fine: 0.0 } }] } else { vec![] }; k.run(&dsp::Ctx { sr: 48000.0, tempo: 120.0, beat: 0.0, playing: false, events: &ev, side: None }, a, z); } let pk = l.iter().fold(0f32, |a, b| a.max(b.abs())); let at = l.iter().position(|v| v.abs() > pk * 0.1).unwrap_or(0) as f32 / 48.0; out += &format!("| {:5.1} dB {:4.1} ms ", 20.0 * pk.max(1e-6).log10(), at); } }
+        println!("{out}"); }
+}

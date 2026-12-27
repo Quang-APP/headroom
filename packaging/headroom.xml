@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-headroom">
+    <comment>Headroom song</comment>
+    <comment xml:lang="vi">Bài hát Headroom</comment>
+    <icon name="headroom"/>
+    <glob pattern="*.headroom"/>
+  </mime-type>
+</mime-info>

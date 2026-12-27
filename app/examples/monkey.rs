@@ -1,0 +1,45 @@
+//! A monkey at the desk: random edits, undo, redo, play, jump and save while the engine runs, checking the sound and the song after each.
+//! `cargo run --release --example monkey -- <seed> <steps> [library]`
+use engine::{build::Nobody, core::Cmd, files::Roots, seq::Mode, Engine};
+use headroom::presets;
+use song::{*, undo::{Undo, same}};
+use std::{path::PathBuf, sync::Arc};
+struct Dice(u64);
+impl Dice { fn n(&mut self, n: usize) -> usize { self.0 ^= self.0 << 13; self.0 ^= self.0 >> 7; self.0 ^= self.0 << 17; (self.0 >> 11) as usize % n.max(1) } fn f(&mut self) -> f32 { self.n(100_001) as f32 / 100_000.0 } fn of<T: Clone>(&mut self, v: &[T]) -> Option<T> { if v.is_empty() { None } else { Some(v[self.n(v.len())].clone()) } } }
+fn device(d: &mut Dice, class: dsp::Class, sounds: &[String], sets: &[String]) -> Device {
+    let k: Vec<&dsp::Kind> = dsp::kinds().iter().filter(|k| k.class == class).collect(); let k = d.of(&k).unwrap(); let mut x = Device::new(k.id); let p: Vec<_> = presets::all().iter().filter(|p| p.kind == k.id).collect(); if d.n(2) == 0 && let Some(p) = d.of(&p) { p.put(&mut x); } if matches!(k.id, "sampler" | "slicer") && let Some(s) = d.of(sounds) { x.sound = s; } if k.id == "keys" && let Some(s) = d.of(sets) { x.sound = s; } x
+}
+fn edit(s: &mut Song, d: &mut Dice, sounds: &[String], sets: &[String]) -> &'static str {
+    let ch: Vec<Id> = s.channels.iter().map(|c| c.id).collect(); let tr: Vec<Id> = s.tracks.iter().map(|c| c.id).collect(); let pa: Vec<Id> = s.patterns.iter().map(|c| c.id).collect(); let sl: Vec<Id> = s.tracks.iter().flat_map(|t| t.slots.iter().map(|s| s.id)).collect(); let cl: Vec<Id> = s.clips.iter().map(|c| c.id).collect(); let all: Vec<Id> = s.channels.iter().filter(|c| c.audio.is_none()).map(|c| c.id).chain(sl.iter().copied()).collect();
+    let c = d.of(&ch).unwrap_or(0); let p = d.of(&pa).unwrap_or(0); let t = d.of(&tr).unwrap_or(0);
+    match d.n(34) {
+        0 | 1 if ch.len() < 14 => { let x = device(d, dsp::Class::Instrument, sounds, sets); s.add_channel("New", x); "add channel" } 2 if ch.len() > 2 => { s.remove_channel(c); "remove channel" } 3 if ch.len() < 14 => { s.copy_channel(c); "copy channel" }
+        4 | 5 if sl.len() < 24 => { let x = device(d, dsp::Class::Effect, sounds, sets); s.add_effect(t, x); "add effect" } 6 => { if let Some(x) = d.of(&sl) { s.remove_effect(x); } "remove effect" } 7 => { if let Some(x) = d.of(&sl) { let v = d.f(); let side = if d.n(3) == 0 { d.of(&tr) } else { None }; let own = s.slot(x).unwrap().0.id; let y = s.slot_mut(x).unwrap(); y.on = v > 0.2; y.wet = v; y.side = side.filter(|k| *k != own); } s.mend(); "set effect" }
+        8 => { s.new_pattern(); "new pattern" } 9 => { s.copy_pattern(p); "copy pattern" } 10 if pa.len() > 1 => { s.remove_pattern(p); "remove pattern" }
+        11..=14 => { let n = d.n(12); let v: Vec<Note> = (0..n).map(|_| Note { t: d.n(4 * 3840) as i64, len: 1 + d.n(2000) as i64, key: d.n(128) as u8, vel: d.f(), pan: d.f() * 2.0 - 1.0, fine: d.f() * 100.0 - 50.0, slide: d.n(8) == 0 }).collect(); if let Some(x) = s.notes_mut(p, c) { x.extend(v); } s.sort_notes(p, c); "notes" } 15 => { for i in 0..16 { if d.n(2) == 0 { s.toggle_step(p, c, i); } } "steps" } 16 => { if let Some(x) = s.pattern_mut(p) { x.fixed = d.n(5) as i64 * 1920; if d.n(3) == 0 { x.notes.clear(); } } "pattern length" }
+        17 | 18 => { let lane = d.n(12) as u16; let at = d.n(16) as i64 * 960; s.add_clip(What::Pattern(p), lane, at); "clip" } 19 => { if let Some(x) = d.of(&cl) { let at = d.n(20 * 960) as i64; s.slice(x, at); } "slice" } 20 => { if let Some(x) = d.of(&cl) { let (a, b, o) = (d.n(20) as i64 * 480, 1 + d.n(9000) as i64, d.n(3000) as i64); let y = s.clip_mut(x).unwrap(); y.t = a; y.len = b; y.off = o; } "move clip" } 21 => { if let Some(x) = d.of(&cl) { Arc::make_mut(&mut s.clips).retain(|c| c.id != x); } "remove clip" } 22 => { if let Some(x) = d.of(&cl) { s.make_unique(x); } "unique" }
+        23 | 24 => { let aim = match d.n(6) { 0 => Aim::Tempo, 1 => Aim::ChannelVol(c), 2 => Aim::TrackPan(t), 3 => d.of(&sl).map_or(Aim::Tempo, Aim::Wet), _ => d.of(&all).map_or(Aim::Tempo, |x| Aim::Knob(x, d.n(s.device(x).unwrap().v.len()) as u32)) }; let k = s.add_curve("Curve", aim, d.f(), 3840); if let Some(x) = s.curve_mut(k) { for q in &mut x.points { q.v = d.f(); } } let lane = d.n(12) as u16; let at = d.n(8) as i64 * 960; s.add_clip(What::Curve(k), lane, at); "curve" }
+        25 if tr.len() < 16 => { s.add_track("Bus"); "add track" } 26 if t != MASTER => { s.remove_track(t); "remove track" } 27 => { if let Some(o) = d.of(&tr) { s.route(t, o); } "route" } 28 => { if let Some(o) = d.of(&tr) { let l = d.f(); s.send(t, o, l); } "send" }
+        29 => { if let Some(x) = s.track_mut(t) { x.vol = d.f() * 1.2; x.pan = d.f() * 2.0 - 1.0; x.width = d.f() * 2.0; x.mute = d.n(6) == 0; x.solo = d.n(9) == 0; } "track" } 30 => { if let Some(x) = s.channel_mut(c) { x.vol = d.f() * 1.2; x.pan = d.f() * 2.0 - 1.0; x.tune = d.n(49) as i32 - 24; x.mute = d.n(6) == 0; x.solo = d.n(9) == 0; x.arp.on = d.n(3) == 0; x.arp.way = d.n(5) as u8; x.chord = if d.n(3) == 0 { vec![0, 4, 7] } else { vec![] }; x.human = d.f(); x.swing = d.f(); x.track = t; } "channel" }
+        31 => { s.tempo = 40.0 + d.f() * 220.0; s.beats = 2 + d.n(6) as u8; s.swing = d.f(); s.round = (d.n(3) == 0).then(|| (0, 1 + d.n(8000) as i64)); "tempo" }
+        _ => { if let Some(x) = d.of(&all) && let Some(k) = s.device(x).and_then(|x| x.info()) { for _ in 0..1 + d.n(8) { let i = d.n(k.params.len()); let v = k.params[i].from_knob(d.f()); s.device_mut(x).unwrap().v[i] = v; } } "knobs" }
+    }
+}
+fn files(d: PathBuf, ext: &[&str], root: &PathBuf, o: &mut Vec<String>) { for e in std::fs::read_dir(d).into_iter().flatten().flatten() { let p = e.path(); if p.is_dir() { files(p, ext, root, o); } else if p.extension().is_some_and(|x| ext.contains(&&*x.to_string_lossy())) { o.push(format!("@/{}", p.strip_prefix(root).unwrap().display())); } } }
+fn main() {
+    let a: Vec<String> = std::env::args().skip(1).collect(); let seed: u64 = a[0].parse().unwrap(); let steps: usize = a[1].parse().unwrap(); let lib = PathBuf::from(a.get(2).cloned().unwrap_or_default()); let (mut sounds, mut sets) = (vec![], vec![]); files(lib.join("Drums"), &["wav", "flac"], &lib, &mut sounds); files(lib.join("Instruments/Plucked"), &["sfz"], &lib, &mut sets); sounds.sort(); sets.sort(); sets.retain(|s| s.contains("Dan tranh") || s.contains("Kalimba"));
+    let mut d = Dice(seed.wrapping_mul(0x9E3779B97F4A7C15) | 1); let mut s = headroom::files::fresh(); let mut u = Undo::new(&s); let (mut e, mut core) = Engine::new(48000.0, 2, Roots { library: lib, song: None }, Arc::new(Nobody), false, || {}); let mut past: Vec<Song> = vec![s.clone()]; let mut at = 0; let mut mode = Mode::Song; let mut peak = 0.0f32; let mut worst = 0.0f64; let mut done: std::collections::BTreeMap<&str, u32> = Default::default(); e.sync(&s, mode); e.play(true); let mut last = "";
+    for step in 0..steps {
+        match d.n(12) {
+            0 | 1 => { if let Some((x, _)) = u.undo() { at -= 1; assert!(same(&x, &past[at]), "seed {seed} step {step}: undo gives another song after {last}"); s = x; last = "undo"; } } 2 => { if let Some((x, _)) = u.redo() { at += 1; assert!(same(&x, &past[at]), "seed {seed} step {step}: redo gives another song after {last}"); s = x; last = "redo"; } }
+            3 => { let on = d.n(4) > 0; e.play(on); } 4 => { let t = d.f() as f64 * s.len() as f64; e.seek(t); } 5 => { mode = if d.n(2) == 0 { Mode::Song } else { Mode::Pattern(s.patterns[d.n(s.patterns.len())].id) }; } 6 => { if let Some(c) = s.channels.first() { let k = d.n(128) as u8; e.note_on(c.id, k, d.f()); if d.n(3) > 0 { e.note_off(c.id, k); } if d.n(8) == 0 { e.send(Cmd::Panic); } } }
+            _ => { let before = s.clone(); last = edit(&mut s, &mut d, &sounds, &sets); *done.entry(last).or_default() += 1; s.mend(); if !same(&before, &s) { u.note(&s, last, None); past.truncate(at + 1); past.push(s.clone()); at += 1; } }
+        }
+        if let Mode::Pattern(p) = mode && s.pattern(p).is_none() { mode = Mode::Song; }
+        e.sync(&s, mode); if e.mode() != mode { e.sync(&s, mode); }
+        for _ in 0..3 { let n = [32, 64, 128, 256, 511, 1024][d.n(6)]; let (mut l, mut r) = (vec![0.0f32; n], vec![0.0f32; n]); let t = std::time::Instant::now(); core.render(&mut l, &mut r, None); worst = worst.max(t.elapsed().as_secs_f64() / (n as f64 / 48000.0)); for x in l.iter().chain(&r) { assert!(x.is_finite(), "seed {seed} step {step}: broken numbers after {last}"); peak = peak.max(x.abs()); } }
+        e.tick(); e.news();
+        if step % 25 == 0 { let w = s.write(); let b = Song::read(&w).unwrap_or_else(|x| panic!("seed {seed} step {step}: can't read what was saved: {x}")); assert!(b == s, "seed {seed} step {step}: the saved song is another one"); }
+    }
+    println!("seed {seed}: {steps} steps, {} sounds, {} effects, {} clips at the end, highest peak {peak:.1}, slowest block {worst:.1}x its time, {done:?}", s.channels.len(), s.tracks.iter().map(|t| t.slots.len()).sum::<usize>(), s.clips.len());
+}

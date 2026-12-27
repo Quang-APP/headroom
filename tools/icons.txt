@@ -1,0 +1,92 @@
+play
+pause
+square stop
+circle record
+repeat loop
+metronome
+undo-2 undo
+redo-2 redo
+menu
+folder-open folder
+folder dir
+save
+file-plus new
+download
+upload export
+settings
+circle-help help
+languages
+sun
+moon
+x
+minus
+plus
+maximize
+trash-2 trash
+copy
+scissors cut
+pencil pen
+paintbrush brush
+eraser
+mouse-pointer-2 pointer
+magnet
+volume-2 speaker
+volume-x mute
+headphones solo
+sliders-vertical mixer
+sliders-horizontal knobs
+piano
+grid-2x2 pads
+layout-list playlist
+audio-waveform wave
+audio-lines sound
+drum
+keyboard-music synth
+guitar
+mic
+plug
+library
+search
+star
+chevron-down down
+chevron-right right
+chevron-left left
+chevron-up up
+ellipsis-vertical dots
+lock
+link
+unlink
+wand-sparkles wand
+graduation-cap learn
+lightbulb bulb
+check
+triangle-alert warning
+activity
+gauge
+layers
+spline curve
+shuffle
+arrow-up-down updown
+move
+music-2 note
+music notes
+disc-3 disc
+history recent
+rotate-ccw reset
+refresh-cw sync
+eye
+expand
+power
+route
+keyboard
+timer
+waves
+flip-horizontal flip
+panel-left browser
+panel-bottom dock
+bell
+zoom-in zoom
+split
+sparkles
+package pack
+app-window window

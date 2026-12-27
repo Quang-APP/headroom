@@ -1,0 +1,1456 @@
+[
+ {
+  "to": "Instruments/Keys",
+  "name": "Grand piano",
+  "from": "salamander/Samples",
+  "who": "Salamander Grand Piano by Alexander Holm, CC BY 3.0. Shortened and leveled for this app",
+  "like": "^[A-G]#?\\dv(3|7|11|15)\\.flac$",
+  "layers": 4,
+  "long": 11,
+  "release": 0.35,
+  "stretch": true,
+  "reach": 4
+ },
+ {
+  "to": "Instruments/Keys",
+  "name": "Upright piano",
+  "from": "vcsl/Chordophones/Zithers/Upright Piano, Yamaha/Sustains",
+  "who": "Versilian Studios, VCSL, CC0",
+  "layers": 2,
+  "long": 8,
+  "release": 0.25,
+  "stretch": true
+ },
+ {
+  "to": "Instruments/Keys",
+  "name": "Old upright piano",
+  "from": "vcsl/Chordophones/Zithers/Upright Piano, Knight/Sustains",
+  "who": "Versilian Studios, VCSL, CC0",
+  "layers": 2,
+  "every": 3,
+  "long": 8,
+  "release": 0.25,
+  "stretch": true
+ },
+ {
+  "to": "Instruments/Keys",
+  "name": "Harpsichord",
+  "from": "vcsl/Chordophones/Zithers/Harpsichord, French/Sustains",
+  "who": "Versilian Studios, VCSL, CC0",
+  "layers": 1,
+  "long": 6,
+  "release": 0.12,
+  "turns": 1
+ },
+ {
+  "to": "Instruments/Keys",
+  "name": "Eighties piano",
+  "from": "vcsl/Electrophones/TX81Z/FM Piano",
+  "who": "Versilian Studios, VCSL, CC0",
+  "layers": 2,
+  "long": 6,
+  "release": 0.25,
+  "every": 4
+ },
+ {
+  "to": "Instruments/Keys",
+  "name": "Church organ",
+  "from": "vcsl/Aerophones/Edge-blown Aerophones/Pipe Organ/Loud",
+  "who": "Versilian Studios, VCSL, CC0",
+  "layers": 1,
+  "long": 7,
+  "loop": true,
+  "release": 0.4
+ },
+ {
+  "to": "Instruments/Plucked",
+  "name": "Dan tranh",
+  "from": "vcsl/Chordophones/Zithers/Dan Tranh/Normal",
+  "who": "Versilian Studios, VCSL, CC0",
+  "layers": 2,
+  "long": 6,
+  "release": 0.6
+ },
+ {
+  "to": "Instruments/Plucked",
+  "name": "Dan tranh, vibrato",
+  "from": "vcsl/Chordophones/Zithers/Dan Tranh/Vibrato",
+  "who": "Versilian Studios, VCSL, CC0",
+  "layers": 2,
+  "long": 6,
+  "release": 0.6
+ },
+ {
+  "to": "Instruments/Plucked",
+  "name": "Harp",
+  "from": "vcsl/Chordophones/Composite Chordophones/Concert Harp",
+  "who": "Versilian Studios, VCSL, CC0",
+  "layers": 2,
+  "long": 6,
+  "release": 0.9
+ },
+ {
+  "to": "Instruments/Plucked",
+  "name": "Strumstick",
+  "from": "vcsl/Chordophones/Composite Chordophones/Strumstick/Finger",
+  "who": "Versilian Studios, VCSL, CC0",
+  "layers": 2,
+  "long": 5,
+  "release": 0.25
+ },
+ {
+  "to": "Instruments/Plucked",
+  "name": "Kalimba",
+  "from": "vcsl/Idiophones/Plucked Idiophones/Kalimba, Tanzania",
+  "who": "Versilian Studios, VCSL, CC0",
+  "layers": 2,
+  "long": 4,
+  "release": 0.5,
+  "turns": 2
+ },
+ {
+  "to": "Instruments/Mallets and bells",
+  "name": "Marimba",
+  "from": "vcsl/Idiophones/Struck Idiophones/Marimba",
+  "who": "Versilian Studios, VCSL, CC0",
+  "layers": 2,
+  "long": 4,
+  "release": 0.5
+ },
+ {
+  "to": "Instruments/Mallets and bells",
+  "name": "Vibraphone",
+  "from": "vcsl/Idiophones/Struck Idiophones/Vibraphone/Soft Mallets",
+  "who": "Versilian Studios, VCSL, CC0",
+  "layers": 2,
+  "long": 8,
+  "release": 0.7
+ },
+ {
+  "to": "Instruments/Mallets and bells",
+  "name": "Glockenspiel",
+  "from": "vcsl/Idiophones/Struck Idiophones/Glockenspiel",
+  "who": "Versilian Studios, VCSL, CC0",
+  "layers": 2,
+  "long": 5,
+  "release": 0.8
+ },
+ {
+  "to": "Instruments/Mallets and bells",
+  "name": "Xylophone",
+  "from": "vcsl/Idiophones/Struck Idiophones/Xylophone/Medium Mallets",
+  "who": "Versilian Studios, VCSL, CC0",
+  "layers": 2,
+  "long": 2,
+  "release": 0.4
+ },
+ {
+  "to": "Instruments/Strings",
+  "name": "Violins",
+  "from": "vsco/Strings/Violin Section",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "like": "(?i)^susvib/",
+  "layers": 2,
+  "long": 7,
+  "loop": true,
+  "release": 0.45,
+  "attack": 0.02
+ },
+ {
+  "to": "Instruments/Strings",
+  "name": "Violins, plucked",
+  "from": "vsco/Strings/Violin Section",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "like": "(?i)^pizz/",
+  "layers": 2,
+  "long": 2.5,
+  "release": 0.4,
+  "turns": 2
+ },
+ {
+  "to": "Instruments/Strings",
+  "name": "Violas",
+  "from": "vsco/Strings/Viola Section",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "like": "^susvib/",
+  "layers": 2,
+  "long": 7,
+  "loop": true,
+  "release": 0.45,
+  "attack": 0.02
+ },
+ {
+  "to": "Instruments/Strings",
+  "name": "Violas, plucked",
+  "from": "vsco/Strings/Viola Section",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "like": "^pizz/",
+  "layers": 2,
+  "long": 2.5,
+  "release": 0.4,
+  "turns": 2
+ },
+ {
+  "to": "Instruments/Strings",
+  "name": "Cellos",
+  "from": "vsco/Strings/Cello Section",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "like": "^susvib/",
+  "layers": 2,
+  "long": 7,
+  "loop": true,
+  "release": 0.45,
+  "attack": 0.02
+ },
+ {
+  "to": "Instruments/Strings",
+  "name": "Cellos, plucked",
+  "from": "vsco/Strings/Cello Section",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "like": "^pizzT/",
+  "layers": 2,
+  "long": 2.5,
+  "release": 0.4,
+  "turns": 2
+ },
+ {
+  "to": "Instruments/Strings",
+  "name": "Violins, short",
+  "from": "vsco/Strings/Violin Section",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "like": "(?i)^spic",
+  "layers": 2,
+  "long": 1.5,
+  "release": 0.25,
+  "turns": 2
+ },
+ {
+  "to": "Instruments/Strings",
+  "name": "Cellos, short",
+  "from": "vsco/Strings/Cello Section",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "like": "(?i)^spic",
+  "layers": 2,
+  "long": 1.5,
+  "release": 0.25,
+  "turns": 2
+ },
+ {
+  "to": "Instruments/Strings",
+  "name": "Solo violin",
+  "from": "vsco/Strings/Solo Violin/Arco Vib",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "layers": 2,
+  "long": 6,
+  "loop": true,
+  "release": 0.25
+ },
+ {
+  "to": "Instruments/Strings",
+  "name": "Double bass, plucked",
+  "from": "vsco/Strings/Solo Contrabass/Pizz",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "layers": 2,
+  "long": 4,
+  "release": 0.18,
+  "turns": 2
+ },
+ {
+  "to": "Instruments/Strings",
+  "name": "Double bass",
+  "from": "vsco/Strings/Solo Contrabass/SusVib",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "layers": 1,
+  "long": 6,
+  "loop": true,
+  "release": 0.3
+ },
+ {
+  "to": "Instruments/Brass",
+  "name": "Trumpet",
+  "from": "vsco/Brass/Trumpet/sus",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "layers": 2,
+  "long": 5,
+  "loop": true,
+  "release": 0.15
+ },
+ {
+  "to": "Instruments/Brass",
+  "name": "Trumpet, muted",
+  "from": "vsco/Brass/Trumpet/harmonM-sus",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "layers": 1,
+  "long": 5,
+  "loop": true,
+  "release": 0.15
+ },
+ {
+  "to": "Instruments/Brass",
+  "name": "Trombone",
+  "from": "vsco/Brass/Tenor Trombone/sus",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "layers": 2,
+  "long": 5,
+  "loop": true,
+  "release": 0.18
+ },
+ {
+  "to": "Instruments/Brass",
+  "name": "French horn",
+  "from": "vsco/Brass/F Horn/sus",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "layers": 2,
+  "long": 5,
+  "loop": true,
+  "release": 0.25
+ },
+ {
+  "to": "Instruments/Brass",
+  "name": "Tuba",
+  "from": "vsco/Brass/Tuba/sus",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "layers": 1,
+  "long": 4,
+  "loop": true,
+  "release": 0.2
+ },
+ {
+  "to": "Instruments/Brass",
+  "name": "Trumpet, short",
+  "from": "vsco/Brass/Trumpet/stac",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "layers": 2,
+  "long": 1.2,
+  "release": 0.12,
+  "turns": 2
+ },
+ {
+  "to": "Instruments/Brass",
+  "name": "Trombone, short",
+  "from": "vsco/Brass/Tenor Trombone/stac",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "layers": 2,
+  "long": 1.2,
+  "release": 0.12
+ },
+ {
+  "to": "Instruments/Woodwinds",
+  "name": "Flute",
+  "from": "vsco/Woodwinds/Flute/susvib",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "layers": 2,
+  "long": 6,
+  "loop": true,
+  "release": 0.18
+ },
+ {
+  "to": "Instruments/Woodwinds",
+  "name": "Clarinet",
+  "from": "vsco/Woodwinds/Clarinet/susLong",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "layers": 2,
+  "long": 6,
+  "loop": true,
+  "release": 0.15
+ },
+ {
+  "to": "Instruments/Woodwinds",
+  "name": "Oboe",
+  "from": "vsco/Woodwinds/Oboe/Vib",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "layers": 1,
+  "long": 6,
+  "loop": true,
+  "release": 0.15
+ },
+ {
+  "to": "Instruments/Woodwinds",
+  "name": "Bassoon",
+  "from": "vsco/Woodwinds/Bassoon/vib",
+  "who": "Versilian Studios, VSCO 2 Community Edition, CC0",
+  "layers": 1,
+  "long": 6,
+  "loop": true,
+  "release": 0.15
+ },
+ {
+  "to": "Instruments/Woodwinds",
+  "name": "Tenor saxophone",
+  "from": "vcsl/Aerophones/Reed Aerophones/Tenor Saxophone/Vibrato",
+  "who": "Versilian Studios, VCSL, CC0",
+  "layers": 2,
+  "long": 5,
+  "loop": true,
+  "release": 0.12
+ },
+ {
+  "to": "Instruments/Woodwinds",
+  "name": "Recorder",
+  "from": "vcsl/Aerophones/Edge-blown Aerophones/Baroque Soprano Recorder/Sustain",
+  "who": "Versilian Studios, VCSL, CC0",
+  "layers": 1,
+  "long": 5,
+  "loop": true,
+  "release": 0.12
+ },
+ {
+  "to": "Instruments/Woodwinds",
+  "name": "Ocarina",
+  "from": "vcsl/Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains",
+  "who": "Versilian Studios, VCSL, CC0",
+  "layers": 1,
+  "long": 5,
+  "loop": true,
+  "release": 0.12
+ },
+ {
+  "to": "Instruments/Woodwinds",
+  "name": "Harmonica",
+  "from": "vcsl/Aerophones/Free Aerophones/Harmonica-Hohner-Special20-C/Sustains",
+  "who": "Versilian Studios, VCSL, CC0",
+  "layers": 1,
+  "long": 5,
+  "loop": true,
+  "release": 0.1
+ },
+ {
+  "kind": "kit",
+  "to": "Instruments/Drum kits",
+  "name": "Live drum kit",
+  "who": "Virtuosity Drums by Versilian Studios, CC0",
+  "from": "virtuosity/Samples/mid",
+  "parts": [
+   {
+    "name": "Kick",
+    "like": "kick_snoff",
+    "dir": "kick",
+    "keys": [
+     35,
+     36
+    ],
+    "long": 1.6,
+    "gain": 1,
+    "turns": 3
+   },
+   {
+    "name": "Side stick",
+    "like": "crossstick",
+    "dir": "snare",
+    "keys": [
+     37
+    ],
+    "long": 1
+   },
+   {
+    "name": "Snare",
+    "like": "snare_center",
+    "dir": "snare",
+    "keys": [
+     38
+    ],
+    "layers": 8,
+    "turns": 1,
+    "long": 1.6
+   },
+   {
+    "name": "Rimshot",
+    "like": "rimshot",
+    "dir": "snare",
+    "keys": [
+     40
+    ],
+    "long": 1.6,
+    "turns": 1
+   },
+   {
+    "name": "Low tom",
+    "like": "ltom_center",
+    "dir": "ltom",
+    "keys": [
+     41,
+     43,
+     45
+    ],
+    "long": 2.4
+   },
+   {
+    "name": "High tom",
+    "like": "htom_center",
+    "dir": "htom",
+    "keys": [
+     47,
+     48,
+     50
+    ],
+    "long": 2.2
+   },
+   {
+    "name": "Closed hat",
+    "like": "hh_closed",
+    "dir": "hh",
+    "keys": [
+     42
+    ],
+    "choke": 1,
+    "long": 0.8,
+    "gain": -3
+   },
+   {
+    "name": "Pedal hat",
+    "like": "hh_pedal",
+    "dir": "hh",
+    "keys": [
+     44
+    ],
+    "choke": 1,
+    "long": 0.8,
+    "gain": -3
+   },
+   {
+    "name": "Open hat",
+    "like": "hh_open",
+    "dir": "hh",
+    "keys": [
+     46
+    ],
+    "choke": 1,
+    "long": 3.5,
+    "gain": -3,
+    "turns": 2
+   },
+   {
+    "name": "Ride",
+    "like": "ride_ride",
+    "dir": "ride",
+    "keys": [
+     51,
+     59
+    ],
+    "long": 4.5,
+    "turns": 2,
+    "gain": -3
+   },
+   {
+    "name": "Ride bell",
+    "like": "ride_bell",
+    "dir": "ride",
+    "keys": [
+     53
+    ],
+    "long": 4.5,
+    "turns": 1,
+    "gain": -3
+   },
+   {
+    "name": "Crash",
+    "like": "crash_crash",
+    "dir": "crash",
+    "keys": [
+     49,
+     55
+    ],
+    "long": 5.5,
+    "turns": 1,
+    "gain": -2
+   },
+   {
+    "name": "Sizzle crash",
+    "like": "sizzle",
+    "dir": "crash",
+    "keys": [
+     57,
+     52
+    ],
+    "long": 5.5,
+    "turns": 1,
+    "gain": -2
+   }
+  ]
+ },
+ {
+  "kind": "hits",
+  "to": "Drums/Kicks",
+  "list": [
+   [
+    "Kick house",
+    "sonicpi/etc/samples/bd_haus.flac"
+   ],
+   [
+    "Kick deep",
+    "sonicpi/etc/samples/bd_808.flac"
+   ],
+   [
+    "Kick fat",
+    "sonicpi/etc/samples/bd_fat.flac"
+   ],
+   [
+    "Kick boom",
+    "sonicpi/etc/samples/bd_boom.flac"
+   ],
+   [
+    "Kick club",
+    "sonicpi/etc/samples/bd_klub.flac"
+   ],
+   [
+    "Kick techno",
+    "sonicpi/etc/samples/bd_tek.flac"
+   ],
+   [
+    "Kick jazz",
+    "sonicpi/etc/samples/bd_jazz.flac"
+   ],
+   [
+    "Kick gas",
+    "sonicpi/etc/samples/bd_gas.flac"
+   ],
+   [
+    "Kick chip",
+    "sonicpi/etc/samples/bd_chip.flac"
+   ],
+   [
+    "Kick pure",
+    "sonicpi/etc/samples/bd_pure.flac"
+   ],
+   [
+    "Kick zome",
+    "sonicpi/etc/samples/bd_zome.flac"
+   ],
+   [
+    "Kick zum",
+    "sonicpi/etc/samples/bd_zum.flac"
+   ],
+   [
+    "Kick sone",
+    "sonicpi/etc/samples/bd_sone.flac"
+   ],
+   [
+    "Kick ada",
+    "sonicpi/etc/samples/bd_ada.flac"
+   ],
+   [
+    "Kick heavy",
+    "sonicpi/etc/samples/drum_heavy_kick.flac"
+   ],
+   [
+    "Kick live hard",
+    "sonicpi/etc/samples/drum_bass_hard.flac"
+   ],
+   [
+    "Kick live soft",
+    "sonicpi/etc/samples/drum_bass_soft.flac"
+   ],
+   [
+    "Kick hollow",
+    "sonicpi/etc/samples/elec_hollow_kick.flac"
+   ],
+   [
+    "Kick electric soft",
+    "sonicpi/etc/samples/elec_soft_kick.flac"
+   ]
+  ],
+  "long": 2.5
+ },
+ {
+  "kind": "hits",
+  "to": "Drums/Snares",
+  "list": [
+   [
+    "Snare dolf",
+    "sonicpi/etc/samples/sn_dolf.flac"
+   ],
+   [
+    "Snare dub",
+    "sonicpi/etc/samples/sn_dub.flac"
+   ],
+   [
+    "Snare plain",
+    "sonicpi/etc/samples/sn_generic.flac"
+   ],
+   [
+    "Snare zome",
+    "sonicpi/etc/samples/sn_zome.flac"
+   ],
+   [
+    "Snare live hard",
+    "sonicpi/etc/samples/drum_snare_hard.flac"
+   ],
+   [
+    "Snare live soft",
+    "sonicpi/etc/samples/drum_snare_soft.flac"
+   ],
+   [
+    "Snare electric",
+    "sonicpi/etc/samples/elec_snare.flac"
+   ],
+   [
+    "Snare electric high",
+    "sonicpi/etc/samples/elec_hi_snare.flac"
+   ],
+   [
+    "Snare electric low",
+    "sonicpi/etc/samples/elec_lo_snare.flac"
+   ],
+   [
+    "Snare electric middle",
+    "sonicpi/etc/samples/elec_mid_snare.flac"
+   ],
+   [
+    "Snare filtered",
+    "sonicpi/etc/samples/elec_filt_snare.flac"
+   ],
+   [
+    "Snare orchestra 1",
+    "vcsl/Membranophones/Struck Membranophones/Snare Drum, Modern 1/Snare2_HitSN_v3_rr1_Mid.wav"
+   ],
+   [
+    "Snare orchestra 2",
+    "vcsl/Membranophones/Struck Membranophones/Snare Drum, Modern 2/Snare3M_HitSN_v4_rr1_Mid.wav"
+   ],
+   [
+    "Snare orchestra 3",
+    "vcsl/Membranophones/Struck Membranophones/Snare Drum, Modern 3/Snare4_HitSN_v4_rr1_Mid.wav"
+   ]
+  ],
+  "long": 2
+ },
+ {
+  "kind": "hits",
+  "to": "Drums/Claps and snaps",
+  "list": [
+   [
+    "Clap group 1",
+    "vcsl/Idiophones/Struck Idiophones/Claps/Clap_rr1.wav"
+   ],
+   [
+    "Clap group 2",
+    "vcsl/Idiophones/Struck Idiophones/Claps/Clap_rr3.wav"
+   ],
+   [
+    "Clap group 3",
+    "vcsl/Idiophones/Struck Idiophones/Claps/Clap_rr5.wav"
+   ],
+   [
+    "Clap one soft",
+    "vcsl/Idiophones/Struck Idiophones/Claps/SoloClap_vl2.wav"
+   ],
+   [
+    "Clap one hard",
+    "vcsl/Idiophones/Struck Idiophones/Claps/SoloClap_vl4.wav"
+   ],
+   [
+    "Snap 1",
+    "sonicpi/etc/samples/perc_snap.flac"
+   ],
+   [
+    "Snap 2",
+    "sonicpi/etc/samples/perc_snap2.flac"
+   ]
+  ],
+  "long": 1.5
+ },
+ {
+  "kind": "hits",
+  "to": "Drums/Hats",
+  "list": [
+   [
+    "Hat bdu",
+    "sonicpi/etc/samples/hat_bdu.flac"
+   ],
+   [
+    "Hat cab",
+    "sonicpi/etc/samples/hat_cab.flac"
+   ],
+   [
+    "Hat cats",
+    "sonicpi/etc/samples/hat_cats.flac"
+   ],
+   [
+    "Hat gem",
+    "sonicpi/etc/samples/hat_gem.flac"
+   ],
+   [
+    "Hat gnu",
+    "sonicpi/etc/samples/hat_gnu.flac"
+   ],
+   [
+    "Hat gump",
+    "sonicpi/etc/samples/hat_gump.flac"
+   ],
+   [
+    "Hat hier",
+    "sonicpi/etc/samples/hat_hier.flac"
+   ],
+   [
+    "Hat len",
+    "sonicpi/etc/samples/hat_len.flac"
+   ],
+   [
+    "Hat mess",
+    "sonicpi/etc/samples/hat_mess.flac"
+   ],
+   [
+    "Hat metal",
+    "sonicpi/etc/samples/hat_metal.flac"
+   ],
+   [
+    "Hat noiz",
+    "sonicpi/etc/samples/hat_noiz.flac"
+   ],
+   [
+    "Hat psych",
+    "sonicpi/etc/samples/hat_psych.flac"
+   ],
+   [
+    "Hat raw",
+    "sonicpi/etc/samples/hat_raw.flac"
+   ],
+   [
+    "Hat sci",
+    "sonicpi/etc/samples/hat_sci.flac"
+   ],
+   [
+    "Hat snap",
+    "sonicpi/etc/samples/hat_snap.flac"
+   ],
+   [
+    "Hat star",
+    "sonicpi/etc/samples/hat_star.flac"
+   ],
+   [
+    "Hat tap",
+    "sonicpi/etc/samples/hat_tap.flac"
+   ],
+   [
+    "Hat yosh",
+    "sonicpi/etc/samples/hat_yosh.flac"
+   ],
+   [
+    "Hat zan",
+    "sonicpi/etc/samples/hat_zan.flac"
+   ],
+   [
+    "Hat zap",
+    "sonicpi/etc/samples/hat_zap.flac"
+   ],
+   [
+    "Hat zild",
+    "sonicpi/etc/samples/hat_zild.flac"
+   ],
+   [
+    "Hat live closed",
+    "sonicpi/etc/samples/drum_cymbal_closed.flac"
+   ],
+   [
+    "Hat live open",
+    "sonicpi/etc/samples/drum_cymbal_open.flac"
+   ],
+   [
+    "Hat live pedal",
+    "sonicpi/etc/samples/drum_cymbal_pedal.flac"
+   ]
+  ],
+  "long": 2
+ },
+ {
+  "kind": "hits",
+  "to": "Drums/Cymbals",
+  "list": [
+   [
+    "Crash hard",
+    "sonicpi/etc/samples/drum_cymbal_hard.flac"
+   ],
+   [
+    "Crash soft",
+    "sonicpi/etc/samples/drum_cymbal_soft.flac"
+   ],
+   [
+    "Splash hard",
+    "sonicpi/etc/samples/drum_splash_hard.flac"
+   ],
+   [
+    "Splash soft",
+    "sonicpi/etc/samples/drum_splash_soft.flac"
+   ],
+   [
+    "Ride tri",
+    "sonicpi/etc/samples/ride_tri.flac"
+   ],
+   [
+    "Ride via",
+    "sonicpi/etc/samples/ride_via.flac"
+   ],
+   [
+    "Cymbal electric",
+    "sonicpi/etc/samples/elec_cymbal.flac"
+   ]
+  ],
+  "long": 5
+ },
+ {
+  "kind": "hits",
+  "to": "Drums/Toms",
+  "list": [
+   [
+    "Tom high hard",
+    "sonicpi/etc/samples/drum_tom_hi_hard.flac"
+   ],
+   [
+    "Tom high soft",
+    "sonicpi/etc/samples/drum_tom_hi_soft.flac"
+   ],
+   [
+    "Tom middle hard",
+    "sonicpi/etc/samples/drum_tom_mid_hard.flac"
+   ],
+   [
+    "Tom middle soft",
+    "sonicpi/etc/samples/drum_tom_mid_soft.flac"
+   ],
+   [
+    "Tom low hard",
+    "sonicpi/etc/samples/drum_tom_lo_hard.flac"
+   ],
+   [
+    "Tom low soft",
+    "sonicpi/etc/samples/drum_tom_lo_soft.flac"
+   ],
+   [
+    "Tom fuzz",
+    "sonicpi/etc/samples/elec_fuzz_tom.flac"
+   ]
+  ],
+  "long": 3
+ },
+ {
+  "kind": "hits",
+  "to": "Drums/Percussion",
+  "list": [
+   [
+    "Cowbell",
+    "sonicpi/etc/samples/drum_cowbell.flac"
+   ],
+   [
+    "Bell",
+    "sonicpi/etc/samples/perc_bell.flac"
+   ],
+   [
+    "Bell small",
+    "sonicpi/etc/samples/perc_bell2.flac"
+   ],
+   [
+    "Triangle",
+    "sonicpi/etc/samples/elec_triangle.flac"
+   ],
+   [
+    "Wood",
+    "sonicpi/etc/samples/elec_wood.flac"
+   ],
+   [
+    "Impact 1",
+    "sonicpi/etc/samples/perc_impact1.flac"
+   ],
+   [
+    "Impact 2",
+    "sonicpi/etc/samples/perc_impact2.flac"
+   ],
+   [
+    "Till",
+    "sonicpi/etc/samples/perc_till.flac"
+   ],
+   [
+    "Door",
+    "sonicpi/etc/samples/perc_door.flac"
+   ],
+   [
+    "Drum roll",
+    "sonicpi/etc/samples/drum_roll.flac"
+   ],
+   [
+    "Conga open",
+    "vcsl/Membranophones/Struck Membranophones/Conga/Conga_HitN_v3_rr1_Sum.wav"
+   ],
+   [
+    "Conga muted",
+    "vcsl/Membranophones/Struck Membranophones/Conga/Conga_HitFM_v2_rr1_Sum.wav"
+   ],
+   [
+    "Quinto open",
+    "vcsl/Membranophones/Struck Membranophones/Conga/Quinto_HitN_v3_rr1_Sum.wav"
+   ],
+   [
+    "Tumba open",
+    "vcsl/Membranophones/Struck Membranophones/Conga/Tumba_HitN_v4_rr1_Sum.wav"
+   ],
+   [
+    "Bongo high",
+    "vcsl/Membranophones/Struck Membranophones/Bongos/BongoH_Hit1_v1_rr1_Mid.wav"
+   ],
+   [
+    "Shaker down",
+    "vcsl/Idiophones/Struck Idiophones/Shaker, Small/Mid_ShakerDouble_Down_rr1.wav"
+   ]
+  ],
+  "long": 3
+ },
+ {
+  "kind": "hits",
+  "to": "Drums/Tabla",
+  "list": [
+   [
+    "Tabla dhec",
+    "sonicpi/etc/samples/tabla_dhec.flac"
+   ],
+   [
+    "Tabla ghe1",
+    "sonicpi/etc/samples/tabla_ghe1.flac"
+   ],
+   [
+    "Tabla ghe3",
+    "sonicpi/etc/samples/tabla_ghe3.flac"
+   ],
+   [
+    "Tabla ghe5",
+    "sonicpi/etc/samples/tabla_ghe5.flac"
+   ],
+   [
+    "Tabla ghe7",
+    "sonicpi/etc/samples/tabla_ghe7.flac"
+   ],
+   [
+    "Tabla ke1",
+    "sonicpi/etc/samples/tabla_ke1.flac"
+   ],
+   [
+    "Tabla ke2",
+    "sonicpi/etc/samples/tabla_ke2.flac"
+   ],
+   [
+    "Tabla na",
+    "sonicpi/etc/samples/tabla_na.flac"
+   ],
+   [
+    "Tabla na_o",
+    "sonicpi/etc/samples/tabla_na_o.flac"
+   ],
+   [
+    "Tabla na_s",
+    "sonicpi/etc/samples/tabla_na_s.flac"
+   ],
+   [
+    "Tabla re",
+    "sonicpi/etc/samples/tabla_re.flac"
+   ],
+   [
+    "Tabla tas1",
+    "sonicpi/etc/samples/tabla_tas1.flac"
+   ],
+   [
+    "Tabla tas3",
+    "sonicpi/etc/samples/tabla_tas3.flac"
+   ],
+   [
+    "Tabla te1",
+    "sonicpi/etc/samples/tabla_te1.flac"
+   ],
+   [
+    "Tabla te_m",
+    "sonicpi/etc/samples/tabla_te_m.flac"
+   ],
+   [
+    "Tabla tun1",
+    "sonicpi/etc/samples/tabla_tun1.flac"
+   ],
+   [
+    "Tabla tun3",
+    "sonicpi/etc/samples/tabla_tun3.flac"
+   ]
+  ],
+  "long": 3
+ },
+ {
+  "kind": "hits",
+  "to": "Loops/Drums",
+  "list": [
+   [
+    "Amen break",
+    "sonicpi/etc/samples/loop_amen.flac"
+   ],
+   [
+    "Amen break long",
+    "sonicpi/etc/samples/loop_amen_full.flac"
+   ],
+   [
+    "Breakbeat",
+    "sonicpi/etc/samples/loop_breakbeat.flac"
+   ],
+   [
+    "Compus",
+    "sonicpi/etc/samples/loop_compus.flac"
+   ],
+   [
+    "Industrial",
+    "sonicpi/etc/samples/loop_industrial.flac"
+   ],
+   [
+    "Mehackit 1",
+    "sonicpi/etc/samples/loop_mehackit1.flac"
+   ],
+   [
+    "Mehackit 2",
+    "sonicpi/etc/samples/loop_mehackit2.flac"
+   ],
+   [
+    "Mika",
+    "sonicpi/etc/samples/loop_mika.flac"
+   ],
+   [
+    "Safari",
+    "sonicpi/etc/samples/loop_safari.flac"
+   ],
+   [
+    "Tabla loop",
+    "sonicpi/etc/samples/loop_tabla.flac"
+   ],
+   [
+    "Percussion 1",
+    "sonicpi/etc/samples/loop_perc1.flac"
+   ],
+   [
+    "Percussion 2",
+    "sonicpi/etc/samples/loop_perc2.flac"
+   ],
+   [
+    "Weirdo",
+    "sonicpi/etc/samples/loop_weirdo.flac"
+   ],
+   [
+    "Beat A",
+    "sonicpi/etc/samples/arovane_beat_a.flac"
+   ],
+   [
+    "Beat B",
+    "sonicpi/etc/samples/arovane_beat_b.flac"
+   ],
+   [
+    "Beat C",
+    "sonicpi/etc/samples/arovane_beat_c.flac"
+   ],
+   [
+    "Beat D",
+    "sonicpi/etc/samples/arovane_beat_d.flac"
+   ],
+   [
+    "Beat E",
+    "sonicpi/etc/samples/arovane_beat_e.flac"
+   ]
+  ],
+  "whole": true
+ },
+ {
+  "kind": "hits",
+  "to": "Loops/Music",
+  "list": [
+   [
+    "Garzul",
+    "sonicpi/etc/samples/loop_garzul.flac"
+   ],
+   [
+    "Electric",
+    "sonicpi/etc/samples/loop_electric.flac"
+   ],
+   [
+    "Drone in G",
+    "sonicpi/etc/samples/loop_drone_g_97.flac"
+   ],
+   [
+    "Printer",
+    "sonicpi/etc/samples/loop_3d_printer.flac"
+   ]
+  ],
+  "whole": true
+ },
+ {
+  "kind": "hits",
+  "to": "Effects/Atmospheres",
+  "list": [
+   [
+    "Choir",
+    "sonicpi/etc/samples/ambi_choir.flac"
+   ],
+   [
+    "Dark whoosh",
+    "sonicpi/etc/samples/ambi_dark_woosh.flac"
+   ],
+   [
+    "Drone",
+    "sonicpi/etc/samples/ambi_drone.flac"
+   ],
+   [
+    "Glass hum",
+    "sonicpi/etc/samples/ambi_glass_hum.flac"
+   ],
+   [
+    "Glass rub",
+    "sonicpi/etc/samples/ambi_glass_rub.flac"
+   ],
+   [
+    "Haunted hum",
+    "sonicpi/etc/samples/ambi_haunted_hum.flac"
+   ],
+   [
+    "Lunar land",
+    "sonicpi/etc/samples/ambi_lunar_land.flac"
+   ],
+   [
+    "Far piano",
+    "sonicpi/etc/samples/ambi_piano.flac"
+   ],
+   [
+    "Sauna",
+    "sonicpi/etc/samples/ambi_sauna.flac"
+   ],
+   [
+    "Soft buzz",
+    "sonicpi/etc/samples/ambi_soft_buzz.flac"
+   ],
+   [
+    "Vinyl hiss",
+    "sonicpi/etc/samples/vinyl_hiss.flac"
+   ],
+   [
+    "Pad 1",
+    "sonicpi/etc/samples/tbd_pad_1.flac"
+   ],
+   [
+    "Pad 2",
+    "sonicpi/etc/samples/tbd_pad_2.flac"
+   ],
+   [
+    "Pad 3",
+    "sonicpi/etc/samples/tbd_pad_3.flac"
+   ],
+   [
+    "Pad 4",
+    "sonicpi/etc/samples/tbd_pad_4.flac"
+   ],
+   [
+    "Voice tone",
+    "sonicpi/etc/samples/tbd_voctone.flac"
+   ]
+  ],
+  "long": 14
+ },
+ {
+  "kind": "hits",
+  "to": "Effects/Swooshes and hits",
+  "list": [
+   [
+    "Swoosh",
+    "sonicpi/etc/samples/ambi_swoosh.flac"
+   ],
+   [
+    "Swoosh short",
+    "sonicpi/etc/samples/perc_swoosh.flac"
+   ],
+   [
+    "Swash",
+    "sonicpi/etc/samples/perc_swash.flac"
+   ],
+   [
+    "Cinema boom",
+    "sonicpi/etc/samples/misc_cineboom.flac"
+   ],
+   [
+    "Bass drop",
+    "sonicpi/etc/samples/bass_drop_c.flac"
+   ],
+   [
+    "Vinyl backspin",
+    "sonicpi/etc/samples/vinyl_backspin.flac"
+   ],
+   [
+    "Vinyl rewind",
+    "sonicpi/etc/samples/vinyl_rewind.flac"
+   ],
+   [
+    "Vinyl scratch",
+    "sonicpi/etc/samples/vinyl_scratch.flac"
+   ],
+   [
+    "Crow",
+    "sonicpi/etc/samples/misc_crow.flac"
+   ]
+  ],
+  "long": 8
+ },
+ {
+  "kind": "hits",
+  "to": "Effects/Beeps and glitches",
+  "list": [
+   [
+    "Beep",
+    "sonicpi/etc/samples/elec_beep.flac"
+   ],
+   [
+    "Electric bell",
+    "sonicpi/etc/samples/elec_bell.flac"
+   ],
+   [
+    "Blip 1",
+    "sonicpi/etc/samples/elec_blip.flac"
+   ],
+   [
+    "Blip 2",
+    "sonicpi/etc/samples/elec_blip2.flac"
+   ],
+   [
+    "Blup",
+    "sonicpi/etc/samples/elec_blup.flac"
+   ],
+   [
+    "Bong",
+    "sonicpi/etc/samples/elec_bong.flac"
+   ],
+   [
+    "Chime",
+    "sonicpi/etc/samples/elec_chime.flac"
+   ],
+   [
+    "Flip",
+    "sonicpi/etc/samples/elec_flip.flac"
+   ],
+   [
+    "Ping",
+    "sonicpi/etc/samples/elec_ping.flac"
+   ],
+   [
+    "Plip",
+    "sonicpi/etc/samples/elec_plip.flac"
+   ],
+   [
+    "Pop",
+    "sonicpi/etc/samples/elec_pop.flac"
+   ],
+   [
+    "Tick",
+    "sonicpi/etc/samples/elec_tick.flac"
+   ],
+   [
+    "Twang",
+    "sonicpi/etc/samples/elec_twang.flac"
+   ],
+   [
+    "Twip",
+    "sonicpi/etc/samples/elec_twip.flac"
+   ],
+   [
+    "Glitch 1",
+    "sonicpi/etc/samples/glitch_perc1.flac"
+   ],
+   [
+    "Glitch 2",
+    "sonicpi/etc/samples/glitch_perc2.flac"
+   ],
+   [
+    "Glitch 3",
+    "sonicpi/etc/samples/glitch_perc3.flac"
+   ],
+   [
+    "Glitch 4",
+    "sonicpi/etc/samples/glitch_perc4.flac"
+   ],
+   [
+    "Glitch 5",
+    "sonicpi/etc/samples/glitch_perc5.flac"
+   ],
+   [
+    "Robot 1",
+    "sonicpi/etc/samples/glitch_robot1.flac"
+   ],
+   [
+    "Robot 2",
+    "sonicpi/etc/samples/glitch_robot2.flac"
+   ],
+   [
+    "Phone 1",
+    "sonicpi/etc/samples/mehackit_phone1.flac"
+   ],
+   [
+    "Phone 2",
+    "sonicpi/etc/samples/mehackit_phone3.flac"
+   ],
+   [
+    "Robot voice 1",
+    "sonicpi/etc/samples/mehackit_robot1.flac"
+   ],
+   [
+    "Robot voice 2",
+    "sonicpi/etc/samples/mehackit_robot4.flac"
+   ],
+   [
+    "Robot voice 3",
+    "sonicpi/etc/samples/mehackit_robot7.flac"
+   ]
+  ],
+  "long": 3
+ },
+ {
+  "kind": "hits",
+  "to": "Bass hits",
+  "list": [
+   [
+    "Bass drum and bass F",
+    "sonicpi/etc/samples/bass_dnb_f.flac"
+   ],
+   [
+    "Bass hard C",
+    "sonicpi/etc/samples/bass_hard_c.flac"
+   ],
+   [
+    "Bass hit C",
+    "sonicpi/etc/samples/bass_hit_c.flac"
+   ],
+   [
+    "Bass thick C",
+    "sonicpi/etc/samples/bass_thick_c.flac"
+   ],
+   [
+    "Bass trance C",
+    "sonicpi/etc/samples/bass_trance_c.flac"
+   ],
+   [
+    "Bass voxy C",
+    "sonicpi/etc/samples/bass_voxy_c.flac"
+   ],
+   [
+    "Bass woodsy C",
+    "sonicpi/etc/samples/bass_woodsy_c.flac"
+   ]
+  ],
+  "long": 5
+ },
+ {
+  "kind": "hits",
+  "to": "Guitar",
+  "list": [
+   [
+    "Fifths in E",
+    "sonicpi/etc/samples/guit_e_fifths.flac"
+   ],
+   [
+    "Slide in E",
+    "sonicpi/etc/samples/guit_e_slide.flac"
+   ],
+   [
+    "Chord E minor 9",
+    "sonicpi/etc/samples/guit_em9.flac"
+   ],
+   [
+    "Harmonics",
+    "sonicpi/etc/samples/guit_harmonics.flac"
+   ]
+  ],
+  "long": 10
+ }
+]

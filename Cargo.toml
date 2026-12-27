@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "app"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+desk = { path = "crates/desk" }
+dsp = { path = "crates/dsp" }
+song = { path = "crates/song" }
+engine = { path = "crates/engine" }
+rack = { path = "crates/rack" }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+# Sound code has to be quick even while the app is being worked on.
+[profile.dev]
+opt-level = 2
+debug = 1
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "unwind"
+strip = true

@@ -1,0 +1,229 @@
+// Sounds and settings that come with the app. All made for it.
+[wave]
+# Leads
+Super lead: a_table Saw to square, a_uni 7, a_det 0.28, a_level 0.7, sub_level 0.15, e1_a 0.003, e1_d 0.4, e1_s 0.8, e1_r 0.25, f_cut 9000, fx_echo 0.22, fx_room 0.25, vol -8 | The big wide saw of dance music.
+Soft lead: a_table Sine to saw, a_pos 0.35, b_on on, b_table Basic shapes, b_level 0.35, b_fine 6, e1_a 0.02, e1_s 0.8, e1_r 0.3, f_cut 3200, f_res 0.1, l1_shape Sine, l1_rate 5.2, l1_rise 0.4, m1_from LFO 1, m1_to Pitch, m1_amt 0.02, fx_echo 0.2, fx_room 0.3 | Gentle and singing, with a little vibrato.
+Square lead: a_table Pulse width, a_pos 0.0, mode Legato, glide 0.05, e1_d 0.5, e1_s 0.75, e1_r 0.12, f_cut 5200, fx_echo 0.18, vol -8 | Plain and strong. Slides when notes overlap.
+Chip lead: a_table Chip, a_pos 0.1, mode One note, e1_a 0.0005, e1_d 0.3, e1_s 0.7, e1_r 0.05, phase 0, l1_shape Triangle, l1_rate 6, l1_rise 0.25, m1_from LFO 1, m1_to Pitch, m1_amt 0.02, vol -9 | An old game console.
+Whistle: a_table Basic shapes, a_level 0.7, noise_type White, noise_level 0.05, e1_a 0.05, e1_s 0.9, e1_r 0.15, mode Legato, glide 0.09, vib 0.25, f_cut 4000, fx_echo 0.25, fx_room 0.35 | Lonely and high, for trap and lofi.
+Sync scream: a_table Sync sweep, a_pos 0.2, a_uni 3, a_det 0.15, mode One note, e2_d 0.6, m1_from Envelope 2, m1_to A position, m1_amt 0.7, f_drive 0.4, fx_drive 0.25, fx_echo 0.15, vol -9 | Tears at the start of each note.
+Vocal lead: a_table Vowels, a_pos 0.3, a_uni 3, a_det 0.12, l1_shape Drift, l1_rate 0.7, m1_from LFO 1, m1_to A position, m1_amt 0.3, e1_a 0.02, e1_r 0.3, fx_chorus 0.3, fx_room 0.3, vol -8 | Says something without words.
+# Plucks
+Bright pluck: a_table Saw to square, a_uni 5, a_det 0.2, e1_a 0.001, e1_d 0.35, e1_s 0, e1_r 0.25, f_cut 700, f_env 0.65, f_res 0.2, e2_d 0.22, fx_echo 0.3, fx_room 0.3, vol -5 | Short and clear, for melodies and arpeggios.
+Soft pluck: a_table Plucked, a_pos 0.2, e1_a 0.001, e1_d 0.6, e1_s 0, e1_r 0.4, f_cut 2200, f_env 0.3, e2_d 0.3, fx_chorus 0.2, fx_room 0.35, vol -4 | Round and warm.
+Kalimba pluck: a_table Basic shapes, b_on on, b_table Bells, b_pos 0.2, b_level 0.25, b_oct 1, e1_a 0.001, e1_d 0.7, e1_s 0, e1_r 0.5, f_cut 6000, fx_room 0.3, vol -3 | Little metal tongues.
+Glass pluck: a_table Bright glass, a_pos 0.4, e1_a 0.001, e1_d 0.9, e1_s 0, e1_r 0.7, f_cut 9000, fx_echo 0.35, fx_room 0.4, vol -6 | Cold and sparkling.
+Trance pluck: a_table Saw to square, a_uni 7, a_det 0.35, b_on on, b_table Saw to square, b_oct 1, b_uni 5, b_level 0.35, e1_d 0.28, e1_s 0, e1_r 0.2, f_cut 500, f_env 0.8, e2_d 0.18, fx_echo 0.35, fx_room 0.3, vol -7 | For fast runs over a big beat.
+Muted string: a_table Plucked, a_pos 0.6, e1_a 0.001, e1_d 0.16, e1_s 0, e1_r 0.08, f_cut 1400, f_env 0.4, e2_d 0.08, fx_room 0.15, vol -2 | A string with a hand on it.
+# Pads
+Warm pad: a_table Saw to square, a_uni 5, a_det 0.25, a_level 0.6, b_on on, b_table Soft organ, b_level 0.4, e1_a 0.7, e1_d 1, e1_s 0.85, e1_r 1.6, f_cut 1500, f_res 0.1, l1_shape Sine, l1_rate 0.18, l1_key off, m1_from LFO 1, m1_to Cutoff, m1_amt 0.12, fx_chorus 0.4, fx_room 0.45, vol -9 | A soft bed for everything else.
+Choir pad: a_table Choir, a_uni 4, a_det 0.2, e1_a 0.9, e1_s 0.9, e1_r 1.8, l1_shape Drift, l1_rate 0.3, m1_from LFO 1, m1_to A position, m1_amt 0.35, f_cut 6000, fx_chorus 0.35, fx_room 0.6, vol -9 | Voices far away.
+Glass pad: a_table Bright glass, a_pos 0.2, a_uni 4, a_det 0.15, e1_a 1.2, e1_s 0.8, e1_r 2.5, l1_shape Triangle, l1_rate 0.1, m1_from LFO 1, m1_to A position, m1_amt 0.5, f_cut 5000, fx_echo 0.3, fx_room 0.6, vol -10 | Slowly turning light.
+Dark pad: a_table Hollow, a_uni 5, a_det 0.3, a_oct -1, e1_a 1.5, e1_s 0.9, e1_r 2.5, f_cut 700, f_res 0.25, l1_shape Sine, l1_rate 0.12, m1_from LFO 1, m1_to Cutoff, m1_amt 0.2, fx_room 0.6, vol -6 | Something waits behind the door.
+String pad: a_table Strings, a_uni 6, a_det 0.22, e1_a 0.35, e1_s 0.9, e1_r 0.9, f_cut 4500, l1_shape Sine, l1_rate 5, l1_rise 0.6, m1_from LFO 1, m1_to Pitch, m1_amt 0.01, fx_chorus 0.3, fx_room 0.4, vol -9 | An orchestra made of electricity.
+Lofi pad: a_table Electric piano, a_uni 3, a_det 0.25, noise_type Crackle, noise_level 0.04, e1_a 0.4, e1_s 0.8, e1_r 1.2, f_cut 1200, drift 0.6, fx_chorus 0.4, fx_room 0.3, vol -7 | Dusty and a bit out of tune.
+# Basses
+Sub bass: a_table Basic shapes, a_level 0.9, mode Legato, glide 0.04, phase 0, e1_a 0.004, e1_s 1, e1_r 0.06, f_cut 400, vol -5 | Only the floor. Pair it with something you can hear on a phone.
+Reese: a_table Reese, a_uni 5, a_det 0.35, mode Legato, glide 0.06, f_type Ladder, f_cut 900, f_res 0.15, l1_shape Sine, l1_rate 0.3, m1_from LFO 1, m1_to Cutoff, m1_amt 0.25, sub_level 0.5, fx_drive 0.3, vol -9 | The growling bass of drum and bass.
+Acid bass: a_table Saw to square, a_pos 0, mode Legato, glide 0.06, f_type Ladder, f_cut 260, f_res 0.72, f_env 0.6, e2_d 0.22, f_drive 0.4, e1_d 0.4, e1_s 0.5, e1_r 0.05, fx_drive 0.3, vol -10 | Squelches. Turn the cutoff while it plays.
+Pluck bass: a_table Saw to square, a_pos 0.4, sub_level 0.4, phase 0, mode One note, e1_d 0.3, e1_s 0.2, e1_r 0.08, f_type Ladder, f_cut 300, f_env 0.5, e2_d 0.15, vol -6 | Short and round, for house.
+Growl bass: a_table Growl, a_uni 2, a_det 0.1, mode One note, l1_shape Sine, l1_sync Beats, l1_beat 1/8, m1_from LFO 1, m1_to A position, m1_amt 0.8, sub_level 0.5, f_drive 0.5, fx_drive 0.45, vol -10 | Talks in time with the beat.
+Wobble bass: a_table Saw to square, a_uni 3, a_det 0.15, mode One note, f_type Ladder, f_cut 500, f_res 0.35, l1_shape Sine, l1_sync Beats, l1_beat 1/8T, m1_from LFO 1, m1_to Cutoff, m1_amt 0.5, sub_level 0.6, fx_drive 0.35, vol -9 | Opens and shuts its mouth.
+Round bass: a_table Sine to saw, a_pos 0.3, sub_level 0.4, mode Legato, glide 0.03, e1_d 0.5, e1_s 0.7, e1_r 0.08, f_cut 800, f_env 0.25, e2_d 0.2, vol -5 | Fits under almost any song.
+# Keys
+Soft keys: a_table Electric piano, b_on on, b_table Basic shapes, b_level 0.3, b_oct 1, e1_a 0.002, e1_d 1.6, e1_s 0.25, e1_r 0.35, f_cut 3000, f_env 0.2, vel 0.7, fx_chorus 0.35, fx_room 0.2, vol -5 | Late evening chords.
+Organ: a_table Soft organ, a_pos 0.4, e1_a 0.004, e1_s 1, e1_r 0.06, f_cut 7000, fx_chorus 0.45, fx_room 0.2, vol -7 | Holds as long as you do.
+House organ: a_table Odd stack, a_pos 0.2, sub_level 0.3, e1_a 0.001, e1_d 0.35, e1_s 0.3, e1_r 0.08, f_cut 4000, fx_room 0.12, vol -6 | The bass and stabs of old house.
+Bell keys: a_table Bells, a_pos 0.35, b_on on, b_table Basic shapes, b_level 0.5, e1_a 0.001, e1_d 1.8, e1_s 0, e1_r 1.2, f_cut 9000, fx_echo 0.2, fx_room 0.4, vol -5 | A music box with electricity.
+# Stabs
+Rave stab: a_table Saw to square, a_uni 5, a_det 0.3, b_on on, b_table Saw to square, b_semi 7, b_level 0.5, e1_a 0.001, e1_d 0.3, e1_s 0.1, e1_r 0.1, f_cut 3000, f_env 0.4, e2_d 0.2, fx_drive 0.3, fx_room 0.3, vol -9 | One key, a whole crowd.
+Brass stab: a_table Saw to square, a_uni 4, a_det 0.12, e1_a 0.02, e1_d 0.5, e1_s 0.6, e1_r 0.12, f_cut 600, f_env 0.5, e2_a 0.03, e2_d 0.4, e2_s 0.3, fx_room 0.25, vol -7 | A section that stands up at once.
+# Effects
+Rise: a_table Noise bands, noise_type White, noise_level 0.6, a_level 0.3, e1_a 4, e1_s 1, e1_r 0.3, f_type Band pass, f_cut 300, f_res 0.4, e3_a 4, m1_from Envelope 3, m1_to Cutoff, m1_amt 0.8, m2_from Envelope 3, m2_to Pitch, m2_amt 0.5, fx_room 0.4, vol -8 | Hold a key for two bars before the drop.
+Fall: a_table Basic shapes, noise_type White, noise_level 0.7, a_level 0.2, e1_a 0.001, e1_d 3, e1_s 0, e1_r 2, f_cut 9000, e2_d 2.5, f_env 0.0, m1_from Envelope 2, m1_to Pitch, m1_amt 0.4, fx_room 0.6, vol -8 | After the drop, everything sinks.
+Laser: a_table Basic shapes, a_pos 0.6, mode One note, e1_a 0.0005, e1_d 0.25, e1_s 0, e1_r 0.1, e2_d 0.12, m1_from Envelope 2, m1_to Pitch, m1_amt 1, fx_echo 0.25, vol -8 | Pew.
+
+[fm]
+# Keys
+Electric piano: plan 3, o1_level 0.9, o1_d 2.6, o1_s 0.0, o1_r 0.3, o2_ratio 1, o2_level 0.28, o2_d 1.2, o2_s 0.1, o3_level 0.5, o3_d 1.4, o3_s 0, o3_ratio 1, o4_ratio 14, o4_level 0.16, o4_d 0.25, o4_s 0, o2_vel 0.7, o4_vel 0.8, trem 0.2, tremr 4.5, chorus 0.35, room 0.15, vol -3 | The one from the ballads. Hit harder for more bark.
+Glass piano: plan 3, o1_level 0.8, o1_d 3, o1_s 0, o1_r 0.6, o2_ratio 3, o2_level 0.22, o2_d 1, o2_s 0, o3_ratio 2, o3_level 0.35, o3_d 2, o3_s 0, o4_ratio 7, o4_level 0.2, o4_d 0.7, o4_s 0, chorus 0.3, room 0.3, vol -4 | Clear and cold.
+Clav: plan 0, o1_level 0.9, o1_d 0.7, o1_s 0, o1_r 0.06, o2_ratio 3, o2_level 0.35, o2_d 0.4, o2_s 0.1, o3_ratio 1, o3_level 0.25, o3_d 0.3, o4_level 0, fb 0.3, room 0.08, vol -4 | Funky and dry.
+# Bells
+Tubular bell: plan 3, o1_level 0.8, o1_d 5, o1_s 0, o1_r 3, o2_ratio 3.5, o2_level 0.35, o2_d 4, o2_s 0, o3_ratio 1, o3_level 0.5, o3_d 4, o3_s 0, o4_ratio 3.5, o4_fine 12, o4_level 0.3, o4_d 3, o4_s 0, room 0.4, vol -6 | A church in the next valley.
+Music box: plan 3, o1_ratio 2, o1_level 0.8, o1_d 1.6, o1_s 0, o1_r 0.9, o2_ratio 11, o2_level 0.12, o2_d 0.3, o2_s 0, o3_ratio 4, o3_level 0.25, o3_d 1, o3_s 0, o4_level 0, echo 0.15, room 0.35, vol -3 | Small, sweet and slightly sad.
+Crystal: plan 3, o1_level 0.7, o1_d 3.5, o1_s 0, o1_r 2, o2_ratio 5.4, o2_level 0.3, o2_d 2.5, o2_s 0, o3_ratio 2, o3_level 0.4, o3_d 3, o3_s 0, o4_ratio 9.2, o4_level 0.2, o4_d 1.2, o4_s 0, echo 0.3, room 0.5, vol -6 | Ice that rings.
+Marimba: plan 3, o1_level 0.95, o1_d 0.55, o1_s 0, o1_r 0.3, o2_ratio 4, o2_level 0.18, o2_d 0.12, o2_s 0, o3_ratio 1, o3_level 0, o4_level 0, room 0.2, vol -2 | Wooden bars and soft mallets.
+# Basses
+Solid bass: plan 0, o1_ratio 1, o1_level 0.95, o1_d 1.2, o1_s 0.7, o1_r 0.08, o2_ratio 1, o2_level 0.4, o2_d 0.35, o2_s 0.25, o3_ratio 2, o3_level 0.2, o3_d 0.2, o3_s 0, o4_level 0, vol -4 | Tight and full.
+Slap bass: plan 0, o1_ratio 1, o1_level 0.9, o1_d 0.8, o1_s 0.3, o1_r 0.06, o2_ratio 2, o2_level 0.45, o2_d 0.15, o2_s 0.1, o3_ratio 5, o3_level 0.3, o3_d 0.08, o3_s 0, o4_level 0, vol -4 | With a thumb.
+Metal bass: plan 1, o1_ratio 1, o1_level 0.9, o1_s 0.8, o1_r 0.08, o2_ratio 1, o2_level 0.5, o2_s 0.6, o3_ratio 3, o3_level 0.4, o3_s 0.4, o4_ratio 1.5, o4_level 0.35, o4_s 0.3, fb 0.5, vol -7 | Hard and dirty.
+# Others
+Flute: plan 3, o1_level 0.85, o1_a 0.06, o1_s 0.9, o1_r 0.15, o2_ratio 2, o2_level 0.08, o2_s 0.8, o3_ratio 2, o3_level 0.12, o3_a 0.05, o3_s 0.7, o4_level 0, vib 0.25, room 0.3, vol -4 | Breath and wood.
+Brass: plan 0, o1_level 0.85, o1_a 0.03, o1_s 0.9, o1_r 0.12, o2_ratio 1, o2_level 0.4, o2_a 0.06, o2_d 0.6, o2_s 0.6, o3_ratio 1, o3_level 0.15, o3_s 0.4, o4_level 0, vib 0.08, room 0.2, vol -6 | Gets brighter as it gets louder.
+Gong: plan 1, o1_ratio 0.5, o1_level 0.8, o1_d 7, o1_s 0, o1_r 5, o2_ratio 1.41, o2_level 0.5, o2_a 0.2, o2_d 5, o2_s 0, o3_ratio 2.73, o3_level 0.45, o3_a 0.3, o3_d 4, o3_s 0, o4_ratio 5.3, o4_level 0.2, o4_d 3, o4_s 0, room 0.5, vol -8 | Big, slow and strange.
+Synth pad: plan 6, o1_level 0.6, o1_a 0.8, o1_s 0.9, o1_r 1.6, o2_ratio 2, o2_level 0.3, o2_a 1.2, o2_s 0.7, o2_r 1.6, o3_ratio 1, o3_fine 7, o3_level 0.5, o3_a 0.9, o3_s 0.8, o3_r 1.6, o4_ratio 3, o4_level 0.12, o4_a 2, o4_s 0.5, o4_r 1.6, chorus 0.5, room 0.5, vol -8 | Quiet water.
+
+[bass]
+# 808
+Clean 808: decay 2, drive 0.08, punch 14, click 0.15, sub 0.6, vol -3 | A pure long bass. Needs good speakers.
+Classic 808: decay 1.6, drive 0.3, punch 18, click 0.25, vol -3 | The usual one, with enough grit for phones.
+Dirty 808: decay 1.8, type Tube, drive 0.65, punch 20, tone 3500, click 0.3, sub 0.45, vol -6 | Pushed until it growls.
+Fuzz 808: decay 2, type Fuzz, drive 0.8, tone 4500, punch 22, sub 0.5, vol -8 | For the loudest part of the song.
+Short 808: decay 0.45, drive 0.3, punch 22, click 0.35, vol -2 | Leaves room between the hits.
+Slide 808: decay 3, hold As long as the note, drive 0.35, glide 0.16, vol -3 | Let notes overlap and it slides.
+# Bass
+Deep house bass: decay 0.5, punch 7, drop 0.02, wave 0.6, drive 0.2, tone 1200, click 0.05, vol -3 | Round and short.
+Soft sub: decay 4, punch 0, click 0, drive 0, wave 0.1, rel 0.12, vol -3 | Felt more than heard.
+Tape bass: decay 1, type Tape, drive 0.5, wave 0.4, tone 1500, punch 5, click 0.1, vol -4 | Warm and a bit worn.
+
+[drums]
+# Kicks
+Round kick: piece Kick, tune 50, decay 0.32, punch 26, drop 0.03, click 0.25, drive 0.12 | A clean, soft kick that fits almost anything.
+House kick: piece Kick, tune 52, decay 0.3, punch 34, drop 0.026, click 0.45, drive 0.3 | Four of these in a bar and people dance.
+Trap kick: piece Kick, tune 46, decay 0.22, punch 40, drop 0.018, click 0.6, drive 0.35 | Short, to leave room for the 808.
+Long kick: piece Kick, tune 42, decay 0.9, punch 22, drop 0.04, click 0.2, drive 0.2 | Kick and bass in one.
+Lofi kick: piece Kick, tune 56, decay 0.2, punch 14, drop 0.03, click 0.08, noise 0.06, ndec 0.03, tone 1200, drive 0.35 | Dull and friendly.
+Hard kick: piece Kick, tune 50, decay 0.42, punch 48, drop 0.035, click 0.7, drive 0.85, vol -7 | Distorted, for the fast and loud.
+Techno kick: piece Kick, tune 47, decay 0.5, punch 30, drop 0.05, click 0.3, drive 0.55, vol -5 | Rumbles on after the hit.
+# Snares
+Snare: piece Snare, tune 190, decay 0.13, punch 8, drop 0.02, body 0.6, noise 0.7, ndec 0.17, tone 4500, click 0.3, wide 0.15 | A bit of everything.
+Tight snare: piece Snare, tune 230, decay 0.08, body 0.5, noise 0.75, ndec 0.09, tone 6000, click 0.5, drive 0.25 | Cuts through a full song.
+Fat snare: piece Snare, tune 160, decay 0.2, punch 12, body 0.85, noise 0.6, ndec 0.24, tone 3000, drive 0.3, wide 0.2 | Low and heavy.
+Lofi snare: piece Snare, tune 205, decay 0.1, body 0.5, noise 0.5, ndec 0.13, tone 2200, drive 0.4 | As if from an old record.
+Drum and bass snare: piece Snare, tune 215, decay 0.16, punch 14, body 0.8, noise 0.65, ndec 0.14, tone 5200, click 0.6, drive 0.35 | Hits you in the chest.
+Brush: piece Snare, tune 260, body 0.05, noise 0.6, ndec 0.22, tone 5000, click 0, wide 0.3, vol -4 | Swept, not hit.
+# Claps
+Clap: piece Clap, noise 0.9, ndec 0.18, tone 1500, wide 0.35 | Several hands at once.
+Tight clap: piece Clap, noise 0.9, ndec 0.09, tone 1900, wide 0.2, drive 0.25 | Dry and quick.
+Big clap: piece Clap, noise 0.95, ndec 0.42, tone 1300, wide 0.7 | A whole room.
+Snap: piece Rim, tune 1400, decay 0.03, noise 0.6, ndec 0.05, tone 2600, click 0.7, wide 0.2 | Two fingers.
+# Hats
+Closed hat: piece Closed hat, tune 420, body 0.4, noise 0.7, ndec 0.045, decay 0.045, tone 9000, vol -7 | Short and light.
+Sharp hat: piece Closed hat, tune 560, body 0.5, noise 0.8, ndec 0.025, decay 0.025, tone 11500, click 0.4, vol -6 | For fast rolls.
+Soft hat: piece Closed hat, tune 380, body 0.2, noise 0.6, ndec 0.05, decay 0.04, tone 6000, vol -8 | Hides behind the beat.
+Open hat: piece Open hat, tune 420, body 0.5, noise 0.7, ndec 0.36, decay 0.34, tone 8500, wide 0.3, vol -8 | On the offbeat, against the kick.
+Long open hat: piece Open hat, tune 400, body 0.5, noise 0.7, ndec 0.9, decay 0.8, tone 9000, wide 0.4, vol -9 | Sizzles out.
+# Percussion
+Rim: piece Rim, tune 900, decay 0.03, click 0.6, noise 0.1, ndec 0.02 | Wood on metal.
+Low tom: piece Tom, tune 90, decay 0.4, punch 7, drop 0.06, noise 0.1, ndec 0.05 | For fills.
+High tom: piece Tom, tune 170, decay 0.28, punch 7, drop 0.05, noise 0.1, ndec 0.04 | For fills, higher.
+Conga: piece Tom, tune 260, decay 0.16, punch 5, drop 0.015, click 0.4 | A hand on skin.
+Cowbell: piece Cowbell, tune 560, decay 0.22, vol -8 | More of it.
+Phonk cowbell: piece Cowbell, tune 720, decay 0.4, drive 0.7, vol -10 | Plays the melody in phonk. Write notes for it in the piano roll.
+Shaker: piece Shaker, noise 0.8, ndec 0.07, tone 7500, wide 0.3, vol -8 | Rice in a tin.
+Tambourine: piece Shaker, tune 1500, body 0.35, noise 0.7, ndec 0.12, decay 0.1, tone 10000, wide 0.35, vol -9 | Little discs that rattle.
+# Cymbals
+Crash: piece Cymbal, tune 380, decay 2.2, noise 0.8, ndec 2.4, tone 7500, wide 0.7, vol -9 | Marks the start of a new part.
+Ride: piece Cymbal, tune 520, decay 1.2, noise 0.4, ndec 0.9, tone 9000, click 0.5, wide 0.4, vol -11 | Keeps time above everything.
+# Effects
+Zap: piece Zap, tune 90, decay 0.25, punch 50, drop 0.09, drive 0.3, vol -6 | An electric spark.
+Boom: piece Kick, tune 34, decay 3.5, punch 20, drop 0.09, drive 0.35, noise 0.15, ndec 0.6, tone 500, vol -3 | One deep hit for the first beat of a new part.
+
+[eq]
+# Fix
+Take out the rumble: on1 on, hz1 32 | Nobody hears it, but it eats loudness.
+Take out the mud: on3 on, hz3 300, gain3 -4, q3 1.2 | When everything together sounds dull.
+Less harsh: on6 on, hz6 3400, gain6 -3.5, q6 1.6 | When it hurts to turn it up.
+# Shape
+Make room for the voice: on5 on, hz5 2600, gain5 -3, q5 0.8 | Put it on the music, not on the voice.
+Clear voice: on1 on, hz1 90, on3 on, hz3 320, gain3 -3, q3 1.1, on6 on, hz6 4200, gain6 2.5, q6 0.8, on7 on, hz7 11000, gain7 2 | A good start for singing.
+Kick: on2 on, hz2 58, gain2 3, on3 on, hz3 340, gain3 -5, q3 1, on6 on, hz6 4000, gain6 2.5, q6 1 | Weight below, tick above, nothing between.
+Only highs: on1 on, hz1 220, slope1 24 dB | For hats and everything that has no business in the bass.
+Telephone: on1 on, hz1 420, slope1 48 dB, on8 on, hz8 3000, slope8 48 dB, on5 on, hz5 1500, gain5 5 | A voice from the other end.
+[comp]
+# Everyday
+Gentle: thr -20, ratio 2, att 0.02, rel 0.2, knee 10, auto on | Hold it together without being noticed.
+Voice: thr -24, ratio 3.5, att 0.006, rel 0.1, knee 8, auto on | Every word equally loud.
+Drums with snap: thr -20, ratio 4, att 0.03, rel 0.09, knee 4, auto on | Slow to grab, so the hit comes through.
+Bass: thr -22, ratio 4, att 0.015, rel 0.12, auto on | One steady floor.
+Glue: thr -16, ratio 2, att 0.03, rel 0.3, knee 6, hp 90, auto on | For a bus or the master: everything moves as one.
+Crushed drums: thr -36, ratio 12, att 0.002, rel 0.06, auto on, mix 0.4 | Pressed flat and mixed under the real thing.
+Duck under the kick: thr -30, ratio 8, att 0.001, rel 0.14, knee 3, side on | Choose the kick at Listen, above.
+[limiter]
+# Master
+Safe: gain 0, ceil -1 | Only catches what would break.
+Louder: gain 4, ceil -1, rel 0.15 | A little push.
+Loud: gain 8, ceil -0.8, rel 0.1 | As loud as most releases. Listen whether the drums still hit.
+[reverb]
+# Rooms
+Small room: size 0.2, decay 0.5, pre 0.002, damp 6000, early 0.7, mix 0.2 | Makes dry sounds real.
+Studio plate: size 0.45, decay 1.6, pre 0.01, damp 9000, diff 0.95, early 0.1, mix 0.25 | Smooth. The classic for voices and snares.
+Hall: size 0.75, decay 2.8, pre 0.025, damp 5500, mix 0.3 | A concert.
+Huge: size 1, decay 9, pre 0.04, damp 4500, mod 0.5, mix 0.4 | Endless. For pads and quiet parts.
+Dark room: size 0.5, decay 1.8, damp 2200, mix 0.3 | Far back and out of the way.
+Steps aside: size 0.6, decay 2.4, duck 0.7, mix 0.35 | Quiet while something plays, blooms in the gaps.
+[delay]
+# In time
+Eighths: sync Beats, beat 1/8, fb 0.35, mix 0.25 | Plain echoes.
+Dotted: sync Beats, beat 1/8., fb 0.4, mix 0.28 | The one that makes a simple melody dance.
+Quarter: sync Beats, beat 1/4, fb 0.45, mix 0.25, duck 0.5 | Slow, and quiet while you sing.
+Dub: sync Beats, beat 1/8., fb 0.75, hp 350, lp 2200, sat 0.6, mod 0.3, mix 0.35 | Echoes that rot away.
+Slap: sync Seconds, time 0.095, fb 0.08, mix 0.25 | One quick echo, for voices.
+[dist]
+# Warmth
+A little warmth: type Warm, drive 5, mix 0.6 | Hardly there, but you miss it when it is gone.
+Tube: type Tube, drive 12, tone -0.1, out -3 | Rounder and louder.
+Loud bass: type Tape, drive 14, low 120, mix 0.6, out -2 | Bass that phones can play, with the sub left alone.
+# Dirt
+Fuzz: type Fuzz, drive 26, tone -0.2, out -8 | A broken amp, in a good way.
+Fold: type Fold, drive 18, out -6 | Bends back on itself. Good on sines.
+[tape]
+# Tape
+A touch of tape: wow 0.15, flut 0.1, age 0.2, sat 0.3, hiss 0.05 | Softens a digital sound.
+Lofi: wow 0.4, flut 0.25, age 0.55, sat 0.45, hiss 0.2, crack 0.25 | Put it on the master of a lofi beat.
+Found in the attic: wow 0.8, flut 0.6, age 0.85, sat 0.6, hiss 0.4, crack 0.5 | Barely alive.
+[pump]
+# Pump
+House: beat 1/4, depth 0.85, len 0.75, curve 0.25 | On pads and bass, against a kick on every beat.
+Gentle: beat 1/4, depth 0.4, len 0.6 | Just enough room for the kick.
+Hard: beat 1/4, depth 1, len 0.95, curve 0.5 | The whole song breathes.
+Offbeat: beat 1/8, depth 0.7, len 0.6, shift 0.5 | Turned around.
+[stutter]
+# Fills
+Eighths: time Repeat 1/8 | Automate Mix to switch it in.
+Rolls: time Repeat 1/16 | Faster.
+Build-up: time Build-up repeat | One bar that gets faster and faster.
+Half speed: time Half speed, 1 bar | Everything slows for a bar.
+Tape stop: time Tape stop | Somebody pulled the plug.
+Chop: time Straight, gate Chop 3-3-2 | Cuts a pad into a rhythm.
+Trance gate: time Straight, gate Trance A | Cuts long chords into sixteenths.
+[filter]
+# Moves
+Slow sweep: type Low pass 24, cut 900, res 0.25, sync Beats, beat 4 bars, depth 0.5 | Opens and closes over four bars.
+Wobble: type Ladder, cut 500, res 0.4, sync Beats, beat 1/8, depth 0.6 | In time with the song.
+Auto wah: type Band pass, cut 500, res 0.4, follow 0.7 | Opens when you play harder.
+Under water: type Low pass 24, cut 450, res 0.1 | Automate the cutoff to come up again.
+[chorus]
+# Width
+Wide and soft: rate 0.5, depth 0.4, voices 3, mix 0.5
+Eighties: rate 0.9, depth 0.6, voices 2, mix 0.5
+[phaser]
+# Swirl
+Slow swirl: rate 0.12, depth 0.8, fb 0.4, stages 4
+Fast swirl: rate 1.6, depth 0.6, fb 0.3, stages 3
+[flanger]
+# Jet
+Jet: rate 0.1, depth 0.9, fb 0.75
+Metal: rate 0.03, depth 0.3, fb -0.85, time 0.0008
+[squash]
+# Squash
+A little: depth 0.25
+Bright and flat: depth 0.7, high 3, low 1.5, out -2
+[stereo]
+# Width
+Wider: width 1.4, bass 130 | With the bass kept in the middle.
+Mono bass: bass 160 | For the master of anything that will be played loud.
+[punch]
+# Hits
+More snap: att 0.55, sus -0.15
+Longer tail: att 0, sus 0.6
+Dry it up: att 0.2, sus -0.7
+[crush]
+# Old machines
+Old sampler: bits 12, rate 26000, smooth 0.6
+Game console: bits 8, rate 11025, smooth 0.2
+Broken: bits 4, rate 4000, mix 0.7
+[gate]
+# Clean up
+Drums: thr -34, att 0.0005, hold 0.04, rel 0.1
+Voice: thr -46, att 0.002, hold 0.15, rel 0.25, range -24

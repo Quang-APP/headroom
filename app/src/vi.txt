@@ -1,0 +1,3893 @@
+New song
+Bài mới
+
+Choose a folder for the tracks
+Chọn thư mục để lưu từng kênh
+
+Export the song
+Xuất bài hát
+
+Sound
+Tiếng
+
+A curve for it lies in the playlist
+Đường chạy tự động cho nút này nằm trong playlist
+
+The recording lies in the playlist
+Bản thu nằm trong playlist
+
+Runs clean at {f} frames, about {ms} ms from key to sound.
+Chạy sạch ở {f} khung hình, khoảng {ms} ms từ lúc bấm phím đến lúc nghe tiếng.
+
+No size ran without gaps. Close other programs and measure again.
+Không mức nào chạy sạch. Hãy đóng bớt chương trình khác rồi đo lại.
+
+This song was made with a newer version of the app.
+Bài này được làm bằng bản app mới hơn.
+
+This file can't be opened.
+Không mở được tệp này.
+
+Saved
+Đã lưu
+
+Couldn't save.
+Không lưu được.
+
+Exported
+Đã xuất
+
+{n} plugins found
+Tìm thấy {n} plugin
+
+Open a song
+Mở bài hát
+
+Songs
+Bài hát
+
+Save the song
+Lưu bài hát
+
+Browser\nSounds, instruments, effects and plugins. F8
+Kho tiếng\nTiếng, nhạc cụ, hiệu ứng và plugin. F8
+
+Undo\nCtrl+Z
+Hoàn tác\nCtrl+Z
+
+Redo\nCtrl+Shift+Z
+Làm lại\nCtrl+Shift+Z
+
+Close
+Đóng
+
+Maximize
+Phóng to
+
+Minimize
+Thu nhỏ
+
+Learning mode\nExplains what the pointer is over, with a sound before and after.
+Chế độ học\nGiải thích thứ con trỏ đang chỉ vào, kèm tiếng trước và sau.
+
+Mixer\nLevels and effects. F9
+Mixer\nÂm lượng và hiệu ứng. F9
+
+Piano roll\nMelodies and chords. F7
+Piano roll\nGiai điệu và hợp âm. F7
+
+Rack\nYour sounds and their steps. F6
+Rack\nCác tiếng của bạn và các ô nhịp. F6
+
+Playlist\nThe song from left to right. F5
+Playlist\nCả bài từ trái sang phải. F5
+
+Menu
+Menu
+
+Open…
+Mở…
+
+Save
+Lưu
+
+Save as…
+Lưu thành…
+
+Export sound…
+Xuất âm thanh…
+
+Recent
+Gần đây
+
+Example songs
+Bài mẫu
+
+Settings…
+Cài đặt…
+
+Keys and mouse
+Phím tắt và chuột
+
+Quit
+Thoát
+
+Pattern
+Pattern
+
+Song
+Bài hát
+
+Play and pause\nSpace
+Phát và tạm dừng\nPhím cách
+
+Stop\nGoes back to the start and silences everything. Shift+Space
+Dừng\nVề lại đầu bài và tắt mọi tiếng. Shift+Phím cách
+
+Record\nWhat you play on the keys goes into the pattern. With an input chosen in the settings, your voice or instrument goes into the playlist. Ctrl+R
+Thu\nNốt bạn chơi trên phím đi vào pattern. Nếu đã chọn đầu vào trong cài đặt, giọng hát hay nhạc cụ đi vào playlist. Ctrl+R
+
+Record
+Thu
+
+Metronome\nClicks on every beat.
+Máy gõ nhịp\nGõ một tiếng ở mỗi phách.
+
+Repeat a part\nPull over the numbers above the playlist with the right button to choose which.
+Lặp một đoạn\nKéo chuột phải trên dãy số phía trên playlist để chọn đoạn.
+
+Where the song is\nBar, beat and sixteenth. Click for minutes and seconds.
+Vị trí trong bài\nÔ nhịp, phách và phần mười sáu. Bấm để xem phút và giây.
+
+Tempo\nBeats in a minute. Pull, use the wheel, or double click to type.
+Tốc độ\nSố phách trong một phút. Kéo, lăn chuột, hoặc bấm đúp để gõ số.
+
+Automate
+Tự động hóa
+
+Beats in a bar\nMost songs have 4/4. A waltz has 3/4.
+Số phách mỗi ô nhịp\nPhần lớn bài là 4/4. Điệu valse là 3/4.
+
+Key of the song\nThe notes that belong together. The piano roll shows them brighter.
+Giọng của bài\nCác nốt hợp với nhau. Piano roll làm chúng sáng hơn.
+
+Root
+Nốt gốc
+
+Scale
+Âm giai
+
+Pattern\nA short piece of music. Patterns become a song in the playlist. + and - go through them.
+Pattern\nMột đoạn nhạc ngắn. Nhiều pattern ghép thành bài trong playlist. Phím + và - để chuyển.
+
+New pattern
+Pattern mới
+
+Copy this pattern
+Chép pattern này
+
+New pattern\nF4
+Pattern mới\nF4
+
+Copy
+Chép
+
+Delete
+Xóa
+
+What you hear\nThe wave and level of the whole song, and how much of its time the computer needs for it. Late blocks so far: {n}. Click to change the delay.
+Thứ bạn đang nghe\nSóng và âm lượng của cả bài, và máy đang mất bao nhiêu phần thời gian để xử lý. Số lần bị trễ đến giờ: {n}. Bấm để đổi độ trễ.
+
+Sounds\nRecordings: drums, loops, voices. Click to hear one, pull it into the rack or the playlist.
+Tiếng\nCác bản thu: trống, đoạn lặp, giọng. Bấm để nghe, kéo vào rack hoặc playlist.
+
+Instruments\nEverything that plays notes.
+Nhạc cụ\nMọi thứ chơi được nốt.
+
+Effects\nEverything that changes a sound.
+Hiệu ứng\nMọi thứ làm thay đổi tiếng.
+
+Plugins\nPlugins from other makers on this computer.
+Plugin\nPlugin của hãng khác có trên máy này.
+
+In this song\nIts patterns, recordings and curves.
+Trong bài này\nPattern, bản thu và đường tự động của bài.
+
+Search
+Tìm
+
+A recorded instrument. Double click puts it into the rack.
+Nhạc cụ thu thật. Bấm đúp để đưa vào rack.
+
+Click to hear it. Double click puts it into the rack, or pull it to where you want it.
+Bấm để nghe. Bấm đúp để đưa vào rack, hoặc kéo đến chỗ bạn muốn.
+
+Put it into the rack
+Đưa vào rack
+
+Put it into the playlist
+Đưa vào playlist
+
+Cut it into its hits
+Cắt thành từng cú
+
+No longer a favorite
+Bỏ khỏi yêu thích
+
+Favorite
+Yêu thích
+
+Show the file
+Mở chỗ chứa tệp
+
+Nothing found.
+Không tìm thấy gì.
+
+Favorites
+Yêu thích
+
+The sound library is not installed. Add a folder of your own sounds below.
+Chưa cài kho tiếng. Bạn có thể thêm thư mục tiếng của mình ở dưới.
+
+Add a folder
+Thêm thư mục
+
+Choose a folder with sounds
+Chọn thư mục có tiếng
+
+Click to hear it, double click to use it.
+Bấm để nghe, bấm đúp để dùng.
+
+Recorded instruments
+Nhạc cụ thu thật
+
+Plugins
+Plugin
+
+Double click to use it.
+Bấm đúp để dùng.
+
+Instruments
+Nhạc cụ
+
+Effects
+Hiệu ứng
+
+Looking for plugins
+Đang tìm plugin
+
+No plugins found yet. Install CLAP or VST3 plugins, then look again.
+Chưa thấy plugin nào. Hãy cài plugin CLAP hoặc VST3 rồi tìm lại.
+
+Could not be opened
+Không mở được
+
+Look again
+Tìm lại
+
+Add a plugin folder
+Thêm thư mục plugin
+
+Choose a folder with plugins
+Chọn thư mục có plugin
+
+Patterns
+Pattern
+
+Recordings
+Bản thu
+
+Curves
+Đường tự động
+
+Steps back
+Các bước đã làm
+
+Notes
+Ghi chú
+
+Words, ideas, what is left to do
+Lời, ý tưởng, việc còn lại
+
+Master
+Master
+
+Playing
+Cách chơi
+
+On and off\nCompare how it sounds without this effect.
+Bật và tắt\nSo sánh khi không có hiệu ứng này.
+
+Listens to itself
+Nghe chính nó
+
+Listens to
+Nghe theo
+
+Listen to another track\nLet the kick push the bass away: put this on the bass and listen to the kick.
+Nghe theo kênh khác\nCho kick đẩy bass ra: đặt cái này lên bass rồi cho nó nghe theo kick.
+
+Itself
+Chính nó
+
+Presets
+Cài đặt sẵn
+
+Presets\nReady-made sounds. Pick one, then turn the knobs.
+Cài đặt sẵn\nTiếng làm sẵn. Chọn một cái rồi vặn thử các nút.
+
+Back to the start
+Về lại ban đầu
+
+On
+Bật
+
+Off
+Tắt
+
+Type a value
+Gõ số
+
+This device is not known here.
+Bản app này không biết thiết bị này.
+
+Volume\nHow loud the note is over time: how fast it comes, falls, holds and goes.
+Âm lượng\nNốt to nhỏ ra sao theo thời gian: lên nhanh cỡ nào, tụt xuống, giữ và tắt.
+
+Envelope 2\nMoves the filter, or whatever you send it to below.
+Đường biên 2\nĐiều khiển bộ lọc, hoặc thứ bạn chọn ở dưới.
+
+Envelope 3\nSend it to anything below.
+Đường biên 3\nGắn vào bất cứ thứ gì ở dưới.
+
+What moves
+Cái gì điều khiển
+
+What gets moved
+Cái gì bị thay đổi
+
+Amount
+Mức
+
+Sine
+Sóng sin
+
+How loud this sine is over time. If it shakes another one, how bright that gets.
+Sóng này to nhỏ ra sao theo thời gian. Nếu nó rung một sóng khác thì đây là độ sáng của tiếng.
+
+Pull a sound here from the browser, or click to choose a file.
+Kéo một tiếng từ kho vào đây, hoặc bấm để chọn tệp.
+
+Choose a sound
+Chọn tiếng
+
+Sounds
+Tiếng
+
+Can't find
+Không tìm thấy
+
+The recording\nPull the lines to choose the part that plays. Pull another sound onto it to change it.
+Bản thu\nKéo hai vạch để chọn phần được phát. Kéo tiếng khác vào đây để thay.
+
+No recorded instruments are installed. Pull an .sfz or .sf2 file here.
+Chưa cài nhạc cụ thu thật nào. Kéo tệp .sfz hoặc .sf2 vào đây.
+
+Equalizer\nPull the dots: sideways for where, up and down for how much. The wheel makes one wider or narrower. Double click adds one. The shape behind is the sound itself.
+Equalizer\nKéo các chấm: ngang để chọn vùng, dọc để tăng giảm. Lăn chuột làm rộng hay hẹp. Bấm đúp để thêm chấm. Hình phía sau là chính âm thanh.
+
+Band
+Dải
+
+Band\nClick to choose, click again to switch it on or off.
+Dải\nBấm để chọn, bấm lần nữa để bật tắt.
+
+Sub: felt more than heard.
+Siêu trầm: cảm nhận bằng người hơn là bằng tai.
+
+Bass: weight of kick and bass.
+Trầm: độ nặng của kick và bass.
+
+Low middle: warmth, or mud when there is too much.
+Trung trầm: ấm, nhưng nhiều quá thì đục.
+
+Middle: the body of voices and most instruments.
+Trung: phần thân của giọng và hầu hết nhạc cụ.
+
+Presence: words, attack, and what hurts when too loud.
+Trung cao: rõ lời, rõ cú đánh, và cũng là chỗ gây chói tai.
+
+Air: shine and hiss.
+Cao: độ sáng và tiếng xì.
+
+Turned down\nHow much quieter it makes the sound at each moment. 3 to 6 dB is plenty for most things.
+Đang nén xuống\nTừng lúc nó hạ tiếng bao nhiêu. 3 đến 6 dB là đủ cho hầu hết trường hợp.
+
+Opening…
+Đang mở…
+
+Open it again
+Mở lại
+
+Its own window
+Cửa sổ riêng
+
+Find a knob
+Tìm nút
+
+Tuning
+Cao độ
+
+Step key
+Phím của ô nhịp
+
+The note the steps of the rack play.
+Nốt mà các ô trong rack sẽ chơi.
+
+Transpose
+Dịch phím
+
+Moves everything this sound plays by whole keys.
+Dời mọi thứ tiếng này chơi lên xuống từng phím.
+
+Swing
+Swing
+
+How much of the song's swing this sound follows.
+Tiếng này theo swing của bài đến mức nào.
+
+Human
+Như người
+
+Every hit strays a little in time and strength.
+Mỗi cú lệch đi một chút về thời gian và độ mạnh.
+
+Mixer track
+Kênh mixer
+
+Which mixer track it goes to
+Tiếng này đi vào kênh mixer nào
+
+Chord with every key
+Mỗi phím một hợp âm
+
+None
+Không
+
+Arpeggio
+Arpeggio
+
+Plays the notes of a chord one after another.
+Chơi các nốt của hợp âm lần lượt.
+
+Up
+Lên
+
+Down
+Xuống
+
+Both
+Cả hai
+
+Chance
+Ngẫu nhiên
+
+As played
+Theo thứ tự bấm
+
+Speed
+Tốc độ
+
+Length of one note of the run.
+Độ dài mỗi nốt trong chuỗi.
+
+Octaves
+Quãng tám
+
+How far up the run goes.
+Chuỗi nốt chạy lên cao bao nhiêu.
+
+Length
+Độ dài
+
+Short notes bounce, long ones flow.
+Nốt ngắn thì nảy, nốt dài thì mượt.
+
+Pitch
+Cao độ
+
+Higher or lower without changing the length.
+Cao hay thấp hơn mà không đổi độ dài.
+
+Volume
+Âm lượng
+
+Level of the recording.
+Âm lượng của bản thu.
+
+Follow the song's tempo
+Chạy theo tốc độ của bài
+
+Backwards
+Phát ngược
+
+Its own tempo
+Tốc độ gốc
+
+Tempo of the recording\nSet it right and it stays in time, however fast the song is.
+Tốc độ của bản thu\nĐặt đúng thì nó luôn khớp nhịp, bài nhanh hay chậm cũng vậy.
+
+Save the song first?
+Lưu bài trước nhé?
+
+What you changed since the last time would be gone.
+Những gì bạn đổi từ lần lưu trước sẽ mất.
+
+Don't save
+Không lưu
+
+Cancel
+Hủy
+
+Your song is still here
+Bài của bạn vẫn còn đây
+
+The app was closed without saving. This is how the song was a moment before.
+App bị đóng khi chưa lưu. Đây là bài hát ngay trước lúc đó.
+
+Bring it back
+Lấy lại
+
+Throw it away
+Bỏ đi
+
+Export sound
+Xuất âm thanh
+
+File
+Tệp
+
+Small, plays everywhere. Good for sending to friends.
+Nhẹ, phát được ở mọi nơi. Hợp để gửi bạn bè.
+
+Small and clean. The usual choice for games made with Godot.
+Nhẹ mà sạch. Thường dùng cho game làm bằng Godot.
+
+As good as WAV at half the size.
+Tốt như WAV mà chỉ nặng một nửa.
+
+The best quality, for mastering, video and stores.
+Chất lượng cao nhất, để master, làm video và đăng nhạc.
+
+What
+Phần nào
+
+Whole song
+Cả bài
+
+This pattern
+Pattern này
+
+Repeated part
+Đoạn đang lặp
+
+Quality
+Chất lượng
+
+Let echoes ring out at the end
+Để tiếng vang tắt hẳn ở cuối
+
+One file for each mixer track
+Mỗi kênh mixer một tệp
+
+Export
+Xuất
+
+Settings
+Cài đặt
+
+Whatever the system uses
+Theo hệ thống
+
+Output
+Đầu ra
+
+Where the sound goes
+Tiếng phát ra ở đâu
+
+Input
+Đầu vào
+
+Microphone or instrument to record
+Micro hoặc nhạc cụ để thu
+
+Delay
+Độ trễ
+
+{ms} ms from a key to the sound. The system asks for {n} frames at a time. Late blocks so far: {late}.
+{ms} ms từ lúc bấm phím đến lúc nghe tiếng. Hệ thống lấy mỗi lần {n} khung hình. Số lần bị trễ đến giờ: {late}.
+
+Measuring…
+Đang đo…
+
+Find the shortest clean delay
+Tìm độ trễ thấp nhất mà vẫn sạch
+
+frames
+khung hình
+
+Tries each size for a few seconds with your song and keeps the shortest that ran without a gap. Best measured while your heaviest song plays.
+Thử từng mức vài giây với bài của bạn rồi giữ mức thấp nhất không bị ngắt tiếng. Nên đo khi đang phát bài nặng nhất.
+
+Look
+Giao diện
+
+Language
+Ngôn ngữ
+
+Colors
+Màu
+
+Dark
+Tối
+
+Light
+Sáng
+
+Size
+Cỡ
+
+Things move
+Có chuyển động
+
+Working
+Khi làm việc
+
+Count one bar before recording
+Đếm một ô nhịp trước khi thu
+
+Put recorded notes onto the grid
+Đưa nốt vừa thu vào lưới nhịp
+
+Keep plugin windows in front
+Giữ cửa sổ plugin ở phía trước
+
+Learning mode
+Chế độ học
+
+Keyboards
+Đàn phím
+
+Sound folders
+Thư mục tiếng
+
+Take it away
+Bỏ ra
+
+Free software under the GPL. What it is made of stands in LICENSES.
+Phần mềm tự do theo giấy phép GPL. Các thành phần được ghi trong LICENSES.
+
+Everywhere
+Ở mọi chỗ
+
+Play and pause
+Phát và tạm dừng
+
+Stop
+Dừng
+
+Pattern or song
+Pattern hoặc cả bài
+
+Undo
+Hoàn tác
+
+Next and last pattern
+Pattern sau và trước
+
+Playlist, rack, piano roll, mixer
+Playlist, rack, piano roll, mixer
+
+Browser
+Kho tiếng
+
+Silence everything
+Tắt mọi tiếng
+
+Playing on the letters
+Chơi nhạc bằng phím chữ
+
+The lower octave
+Quãng tám thấp
+
+The upper octave
+Quãng tám cao
+
+An octave up or down
+Lên hoặc xuống một quãng tám
+
+Playlist and piano roll
+Playlist và piano roll
+
+Left button
+Chuột trái
+
+Put, move, make longer
+Đặt, dời, kéo dài
+
+Right button
+Chuột phải
+
+Take away
+Bỏ đi
+
+Ctrl and pull
+Ctrl và kéo
+
+Choose many
+Chọn nhiều
+
+Shift and pull
+Shift và kéo
+
+Pull a copy
+Kéo ra bản chép
+
+Move freely, without the grid
+Dời tự do, không theo lưới
+
+Repeat what is chosen
+Lặp lại phần đã chọn
+
+Copy, cut, paste
+Chép, cắt, dán
+
+Wheel
+Lăn chuột
+
+Up and down
+Lên xuống
+
+Shift and wheel
+Shift và lăn
+
+Sideways
+Sang ngang
+
+Ctrl and wheel
+Ctrl và lăn
+
+Closer or further
+Gần hay xa
+
+Ctrl+Alt and wheel
+Ctrl+Alt và lăn
+
+Higher or lower rows
+Hàng cao hay thấp
+
+Middle button
+Nút giữa
+
+Move the view
+Dời khung nhìn
+
+Knobs
+Các nút vặn
+
+Pull up and down
+Kéo lên xuống
+
+Turn
+Vặn
+
+Shift
+Shift
+
+Turn finely
+Vặn thật nhẹ
+
+Double click
+Bấm đúp
+
+Type a value, automate
+Gõ số, tự động hóa
+
+Welcome
+Chào bạn
+
+A song grows in four steps. Nothing here can break, and Ctrl+Z takes back whatever you do.
+Một bài hát lớn lên qua bốn bước. Ở đây không làm hỏng được gì, và Ctrl+Z lấy lại mọi thứ bạn vừa làm.
+
+Rack
+Rack
+
+Click boxes to make a beat. Space plays it.
+Bấm các ô để tạo nhịp. Phím cách để nghe.
+
+Piano roll
+Piano roll
+
+Write a melody or chords. Bright rows belong to the key, so they fit.
+Viết giai điệu hoặc hợp âm. Hàng sáng là nốt thuộc giọng của bài, nên luôn hợp.
+
+Playlist
+Playlist
+
+Lay your patterns next to each other until they are a song.
+Xếp các pattern cạnh nhau cho đến khi thành bài.
+
+Mixer
+Mixer
+
+Set levels and add effects, then export.
+Chỉnh to nhỏ, thêm hiệu ứng, rồi xuất ra.
+
+Start
+Bắt đầu
+
+Open an example
+Mở bài mẫu
+
+Bus
+Bus
+
+A track that other tracks can go through together
+Kênh để nhiều kênh khác cùng đi qua
+
+Rename
+Đổi tên
+
+Everything goes through here.
+Mọi thứ đều đi qua đây.
+
+Track\nEach sound goes to a track of its own, gets its effects there and goes on to the master. Click to see its effects at the right.
+Kênh\nMỗi tiếng đi vào một kênh riêng, nhận hiệu ứng ở đó rồi vào master. Bấm để xem hiệu ứng của nó ở bên phải.
+
+Pan
+Trái phải
+
+The whole track left or right.
+Đưa cả kênh sang trái hoặc phải.
+
+Level
+Âm lượng
+
+Mute\nSilences this track.
+Tắt tiếng\nKênh này im lặng.
+
+Solo\nOnly this track is heard.
+Nghe riêng\nChỉ nghe kênh này.
+
+Click for its knobs, pull up or down to change the order, right click for more.
+Bấm để mở các nút, kéo lên xuống để đổi thứ tự, chuột phải để xem thêm.
+
+Open its knobs
+Mở các nút
+
+Mix
+Trộn
+
+How much of the effect is heard.
+Nghe hiệu ứng nhiều hay ít.
+
+Add an effect
+Thêm hiệu ứng
+
+Goes to
+Đi tới
+
+Where this track goes\nUsually the master. Send several drums to one bus to treat them together.
+Kênh này đi đâu\nThường là master. Cho nhiều tiếng trống vào một bus để xử lý chung.
+
+How much of a copy goes there.
+Bản chép đi vào đó nhiều hay ít.
+
+Send a copy
+Gửi bản chép
+
+Send a copy\nFor one reverb that many sounds share.
+Gửi bản chép\nĐể nhiều tiếng dùng chung một reverb.
+
+Make a bus first.
+Hãy tạo một bus trước.
+
+Width
+Độ rộng
+
+0% is the middle only, 200% is very wide.
+0% là chỉ ở giữa, 200% là rất rộng.
+
+Close this part
+Đóng phần này
+
+Fill the window with it
+Mở rộng hết cửa sổ
+
+No sound output
+Không có đầu ra tiếng
+
+Drop sounds or a song
+Thả tiếng hoặc bài hát vào
+
+Pen\nClick puts the chosen pattern. Right click takes clips away.
+Bút\nBấm để đặt pattern đang chọn. Chuột phải để bỏ.
+
+Choose\nPull a frame around clips. Holding Ctrl does the same with every tool.
+Chọn\nKéo khung quanh các khối. Giữ Ctrl thì công cụ nào cũng chọn được.
+
+Knife\nCuts a clip in two.
+Dao\nCắt một khối làm hai.
+
+Silence\nClick a clip to silence it without taking it away.
+Tắt tiếng\nBấm vào khối để tắt tiếng mà không bỏ nó.
+
+What a click puts down\nA pattern, a recording or a curve.
+Bấm vào thì đặt cái gì\nPattern, bản thu hay đường tự động.
+
+See the whole song
+Xem cả bài
+
+Click to put a pattern here, or pull a sound in from the left.
+Bấm để đặt pattern vào đây, hoặc kéo một tiếng từ bên trái vào.
+
+Pull to move, pull an end to make it longer. Double click opens the pattern. Shift pulls a copy, right click takes it away.
+Kéo để dời, kéo mép để dài ra. Bấm đúp để mở pattern. Shift kéo ra bản chép, chuột phải để bỏ.
+
+Pull to move, pull an end to cut. The dots at the corners fade in and out. Double click for pitch and tempo.
+Kéo để dời, kéo mép để cắt. Chấm ở góc để to dần hay nhỏ dần. Bấm đúp để chỉnh cao độ và tốc độ.
+
+Click puts a point, pull points and the small dots between them. Right click takes a point away. Pull the title to move.
+Bấm để đặt điểm, kéo điểm và các chấm nhỏ ở giữa. Chuột phải bỏ điểm. Kéo tiêu đề để dời.
+
+Click puts the chosen pattern. Ctrl and pull chooses many. The wheel moves, with Ctrl it zooms, with Shift it goes sideways.
+Bấm để đặt pattern đang chọn. Ctrl và kéo để chọn nhiều. Lăn chuột để dời, thêm Ctrl để phóng, thêm Shift để sang ngang.
+
+Lane
+Làn
+
+On and off\nClick to silence this lane, right click to hear it alone.
+Bật và tắt\nBấm để tắt làn này, chuột phải để nghe riêng nó.
+
+Lane\nClips can lie on any lane. Double click to name it, pull the line below to make it higher.
+Làn\nKhối nằm ở làn nào cũng được. Bấm đúp để đặt tên, kéo vạch dưới để cao hơn.
+
+Length: auto
+Độ dài: tự động
+
+Length of the pattern\nAuto grows with what is in it.
+Độ dài của pattern\nTự động thì dài theo những gì ở trong.
+
+Auto
+Tự động
+
+Every second sixteenth comes a little later, as a drummer would play it. 50% and more feels like hip hop.
+Cứ hai phần mười sáu thì cái sau đến muộn một chút, như người đánh trống thật. Từ 50% nghe ra chất hip hop.
+
+Levels of the steps\nShows how hard each step of the chosen sound is hit. Pull over the bars to change them.
+Độ mạnh từng ô\nMỗi ô của tiếng đang chọn đánh mạnh cỡ nào. Kéo qua các cột để đổi.
+
+Loosen up\nGives the steps of the chosen sound slightly different strength, like a hand does.
+Thả lỏng\nCho các ô của tiếng đang chọn mạnh nhẹ hơi khác nhau, như tay người.
+
+1 bar
+1 ô nhịp
+
+{n} bars
+{n} ô nhịp
+
+steps
+ô
+
+On and off\nClick to silence this sound, right click to hear it alone.
+Bật và tắt\nBấm để tắt tiếng này, chuột phải để nghe riêng nó.
+
+Left or right. Spread sounds out so that they don't sit on top of each other.
+Trái hoặc phải. Trải các tiếng ra để chúng không đè lên nhau.
+
+How loud this sound is before it goes to the mixer.
+Tiếng này to cỡ nào trước khi vào mixer.
+
+Click for its knobs, double click to rename it, right click for more. Letters on the keyboard play it.
+Bấm để mở các nút, bấm đúp để đổi tên, chuột phải để xem thêm. Phím chữ sẽ chơi tiếng này.
+
+Add a sound
+Thêm tiếng
+
+Steps\nEach box is a sixteenth of a bar. Click or pull to switch steps on, right click to clear them. Four on the floor: 1, 5, 9, 13.
+Ô nhịp\nMỗi ô là một phần mười sáu ô nhịp. Bấm hoặc kéo để bật, chuột phải để xóa. Nhịp nhảy cơ bản: ô 1, 5, 9, 13.
+
+A melody\nClick to change it in the piano roll.
+Một giai điệu\nBấm để sửa trong piano roll.
+
+Center
+Giữa
+
+L
+T
+
+R
+P
+
+Every step
+Mọi ô
+
+Every 2 steps
+Cách 2 ô
+
+Every 4 steps
+Cách 4 ô
+
+Every 8 steps
+Cách 8 ô
+
+Clear
+Xóa hết
+
+Built in
+Có sẵn
+
+Which sound\nThe notes below belong to this one.
+Tiếng nào\nCác nốt bên dưới là của tiếng này.
+
+Pen\nClick puts a note, pulling moves it. Right click takes notes away.
+Bút\nBấm để đặt nốt, kéo để dời. Chuột phải để bỏ nốt.
+
+Brush\nPull to put many notes in a row.
+Cọ\nKéo để đặt nhiều nốt liền nhau.
+
+Choose\nPull a frame around notes. Holding Ctrl does the same with every tool.
+Chọn\nKéo khung quanh các nốt. Giữ Ctrl thì công cụ nào cũng chọn được.
+
+Knife\nCuts a note in two.
+Dao\nCắt một nốt làm hai.
+
+Other sounds behind\nShows the notes of the other sounds faintly, to see what goes together.
+Tiếng khác ở phía sau\nHiện mờ nốt của các tiếng khác để xem chúng hợp nhau ra sao.
+
+Keep to the key\nNew and moved notes land only on notes of the song's key. You can hardly play a wrong one.
+Giữ đúng giọng\nNốt mới và nốt được dời chỉ rơi vào nốt thuộc giọng của bài. Khó mà chơi sai được.
+
+Chords\nPuts a whole chord with one click.
+Hợp âm\nMột cú bấm đặt cả hợp âm.
+
+One note
+Một nốt
+
+Chord in key
+Hợp âm trong giọng
+
+Seventh in key
+Hợp âm bảy trong giọng
+
+Tools\nTidy up, strum, turn around and more.
+Công cụ\nDọn gọn, rải dây, lật ngược và nhiều nữa.
+
+Onto the grid
+Vào lưới nhịp
+
+Moves every note to the nearest line.
+Đưa mọi nốt về vạch gần nhất.
+
+Halfway to the grid
+Vào lưới một nửa
+
+Tighter, but still played by a hand.
+Chặt hơn, nhưng vẫn như tay người chơi.
+
+Strum
+Rải dây
+
+Notes of a chord begin one after another.
+Các nốt của hợp âm vào lần lượt.
+
+Join up
+Nối liền
+
+Each note lasts until the next begins.
+Mỗi nốt kéo dài đến khi nốt sau vào.
+
+Shorter
+Ngắn lại
+
+Half as long, for a bouncy feel.
+Ngắn còn một nửa, nghe nảy hơn.
+
+Loosen up
+Thả lỏng
+
+Tiny differences in time and strength, like a hand.
+Lệch rất nhỏ về thời gian và độ mạnh, như tay người.
+
+Into the key
+Vào giọng
+
+Moves wrong notes to the nearest one of the key.
+Đưa nốt lạc về nốt gần nhất thuộc giọng.
+
+Upside down
+Lật trên dưới
+
+High becomes low.
+Cao thành thấp.
+
+Back to front
+Lật trước sau
+
+The last note becomes the first.
+Nốt cuối thành nốt đầu.
+
+Octave up
+Lên quãng tám
+
+Twelve keys higher.
+Cao hơn mười hai phím.
+
+Octave down
+Xuống quãng tám
+
+Twelve keys lower.
+Thấp hơn mười hai phím.
+
+Chords for me
+Viết hợp âm giúp mình
+
+Chords for me\nWrites four chords that belong together in the song's key.
+Viết hợp âm giúp mình\nViết bốn hợp âm hợp với nhau trong giọng của bài.
+
+Melody for me
+Viết giai điệu giúp mình
+
+Melody for me\nWrites a short melody in the song's key. Press again for another.
+Viết giai điệu giúp mình\nViết một giai điệu ngắn trong giọng của bài. Bấm lại để có đoạn khác.
+
+Add a sound first, then write notes for it here.
+Hãy thêm một tiếng trước, rồi viết nốt cho nó ở đây.
+
+Click to put a note. Right click takes it away.
+Bấm để đặt nốt. Chuột phải để bỏ.
+
+belongs to the key
+thuộc giọng của bài
+
+is outside the key
+nằm ngoài giọng của bài
+
+Click to hear it, further right is harder.
+Bấm để nghe, càng sang phải càng mạnh.
+
+Strength
+Độ mạnh
+
+Strength\nHow hard each note is hit.
+Độ mạnh\nMỗi nốt đánh mạnh cỡ nào.
+
+Pan\nEach note left or right.
+Trái phải\nMỗi nốt nằm bên trái hay phải.
+
+Pitch\nEach note a little higher or lower.
+Cao độ\nMỗi nốt cao hay thấp hơn một chút.
+
+Note
+Nốt
+
+Pull to move, pull its end to make it longer, with Shift you pull a copy. Right click takes it away. Alt moves freely.
+Kéo để dời, kéo mép để dài ra, giữ Shift để kéo ra bản chép. Chuột phải để bỏ. Alt để dời tự do.
+
+Click puts a note. Ctrl and pull chooses many. The wheel moves, with Ctrl it zooms. Middle button to move around.
+Bấm để đặt nốt. Ctrl và kéo để chọn nhiều. Lăn chuột để dời, thêm Ctrl để phóng. Nút giữa để di chuyển.
+
+Levels\nPull over the pins to change them, right click puts them back.
+Độ mạnh\nKéo qua các que để đổi, chuột phải để trả về.
+
+Time\nClick to go there. Pull with the right button to repeat a part, double click with it to stop repeating.
+Thời gian\nBấm để đến đó. Kéo chuột phải để lặp một đoạn, bấm đúp chuột phải để thôi lặp.
+
+Time\nClick to go there.
+Thời gian\nBấm để đến đó.
+
+Snap\nWhere things land when you move them. Hold Alt to move freely.
+Bắt dính\nMọi thứ rơi vào đâu khi bạn dời. Giữ Alt để dời tự do.
+
+Bar
+Ô nhịp
+
+1/4
+1/4
+
+1/8
+1/8
+
+1/16
+1/16
+
+1/32
+1/32
+
+1/64
+1/64
+
+1/8 triplet
+Chùm ba 1/8
+
+1/16 triplet
+Chùm ba 1/16
+
+Free
+Tự do
+
+What moves what
+Cái gì làm thay đổi cái gì
+
+Wave Synth
+Wave Synth
+
+Two waves that change shape, a sub, noise, filters and movement. Leads, pads, basses and plucks all start here.
+Hai sóng tự đổi hình, thêm sub, tiếng xì, bộ lọc và chuyển động. Lead, pad, bass và pluck đều bắt đầu từ đây.
+
+Switches this oscillator.
+Bật tắt bộ dao động này.
+
+Table
+Bảng sóng
+
+The family of waves this oscillator moves through.
+Họ sóng mà bộ dao động này đi qua.
+
+Basic shapes
+Hình cơ bản
+
+Saw to square
+Răng cưa đến vuông
+
+Pulse width
+Độ rộng xung
+
+Sine to saw
+Sin đến răng cưa
+
+Soft organ
+Organ êm
+
+Harmonic sweep
+Quét bồi âm
+
+Vowels
+Nguyên âm
+
+Choir
+Hợp xướng
+
+Bells
+Chuông
+
+Digital
+Kỹ thuật số
+
+Bright glass
+Kính sáng
+
+Metal
+Kim loại
+
+Folded sine
+Sin gập
+
+Sync sweep
+Quét sync
+
+Growl
+Gầm
+
+Reese
+Reese
+
+Hollow
+Rỗng
+
+Strings
+Dàn dây
+
+Plucked
+Gảy
+
+Noise bands
+Dải tiếng xì
+
+Chip
+Chip
+
+Electric piano
+Piano điện
+
+Formant slide
+Trượt formant
+
+Odd stack
+Chồng lẻ
+
+Position
+Vị trí
+
+Which wave of the table sounds. Let an envelope or LFO move it and the sound comes alive.
+Sóng nào trong bảng đang kêu. Cho đường biên hay LFO kéo nó thì tiếng sẽ sống động.
+
+Octave
+Quãng tám
+
+Whole octaves up or down.
+Lên hoặc xuống trọn quãng tám.
+
+Semitones
+Bán cung
+
+7 semitones up is a fifth: strong and open.
+Lên 7 bán cung là quãng năm: mạnh và thoáng.
+
+Fine
+Tinh chỉnh
+
+A few cents apart from the other oscillator makes the sound wider and warmer.
+Lệch vài phần trăm so với bộ dao động kia thì tiếng rộng và ấm hơn.
+
+How loud this oscillator is.
+Bộ dao động này to cỡ nào.
+
+Left or right.
+Trái hoặc phải.
+
+Unison
+Unison
+
+Plays several copies at once. 7 with some detune is the big supersaw.
+Chơi nhiều bản chép cùng lúc. 7 bản lệch nhẹ là ra supersaw to đùng.
+
+Detune
+Lệch cao độ
+
+How far the copies are out of tune with each other.
+Các bản chép lệch cao độ với nhau bao nhiêu.
+
+Spread
+Trải rộng
+
+How far the copies are spread left and right.
+Các bản chép trải sang trái phải bao nhiêu.
+
+Warp
+Bẻ sóng
+
+Bends the wave while it plays: Sync tears, FM rings, Bend and Squeeze sharpen.
+Bẻ sóng khi đang chơi: Sync thì xé, FM thì ngân, Bẻ và Bóp thì sắc hơn.
+
+Bend
+Bẻ
+
+Squeeze
+Bóp
+
+Sync
+Sync
+
+Mirror
+Soi gương
+
+Steps
+Bậc thang
+
+FM
+FM
+
+Ring
+Ring
+
+Warp amount
+Mức bẻ
+
+How strongly it is bent.
+Bẻ mạnh cỡ nào.
+
+Attack
+Attack
+
+Time to rise. Short is a pluck, long is a pad that swells.
+Thời gian để lên đủ to. Ngắn là tiếng gảy, dài là pad dâng dần.
+
+Decay
+Decay
+
+Time to fall to the sustain level.
+Thời gian tụt xuống mức giữ.
+
+Sustain
+Sustain
+
+The level that stays while the note is held.
+Mức còn lại khi vẫn giữ phím.
+
+Release
+Release
+
+Time to die away after the note ends.
+Thời gian tắt hẳn sau khi nhả phím.
+
+Wave
+Hình sóng
+
+How the movement goes: smooth, sharp, in steps or by chance.
+Chuyển động đi kiểu gì: mượt, gắt, từng bậc hay ngẫu nhiên.
+
+Triangle
+Tam giác
+
+Saw up
+Răng cưa lên
+
+Saw down
+Răng cưa xuống
+
+Square
+Vuông
+
+Drift
+Trôi nhẹ
+
+Speed in
+Tốc độ theo
+
+Beats keeps the movement in time with the song.
+Chọn Phách thì chuyển động luôn khớp nhịp bài.
+
+Hz
+Hz
+
+Beats
+Phách
+
+Rate
+Tốc độ
+
+Speed when it runs freely.
+Tốc độ khi chạy tự do.
+
+Length of one turn in time with the song.
+Một vòng dài bao nhiêu theo nhịp bài.
+
+Rise
+Dâng dần
+
+Comes in slowly after the note starts, like a singer's vibrato.
+Vào từ từ sau khi nốt bắt đầu, như ca sĩ ngân rung.
+
+Start with note
+Bắt đầu cùng nốt
+
+Begins anew with every note.
+Mỗi nốt lại chạy từ đầu.
+
+From
+Từ
+
+What moves.
+Cái gì điều khiển.
+
+Envelope 2
+Đường biên 2
+
+Envelope 3
+Đường biên 3
+
+LFO 1
+LFO 1
+
+LFO 2
+LFO 2
+
+Velocity
+Lực bấm
+
+Key
+Phím
+
+Random
+Ngẫu nhiên
+
+Macro 1
+Macro 1
+
+Macro 2
+Macro 2
+
+Macro 3
+Macro 3
+
+Macro 4
+Macro 4
+
+To
+Đến
+
+What gets moved.
+Cái gì bị thay đổi.
+
+A position
+Vị trí A
+
+A pitch
+Cao độ A
+
+A level
+Âm lượng A
+
+A warp
+Mức bẻ A
+
+B position
+Vị trí B
+
+B pitch
+Cao độ B
+
+B level
+Âm lượng B
+
+B warp
+Mức bẻ B
+
+Noise level
+Mức tiếng xì
+
+Cutoff
+Cutoff
+
+Resonance
+Cộng hưởng
+
+Drive
+Drive
+
+LFO 1 speed
+Tốc độ LFO 1
+
+LFO 1 depth
+Độ sâu LFO 1
+
+Cutoff 2
+Cutoff 2
+
+How far, and which way.
+Bao xa, và về hướng nào.
+
+Sub wave
+Sóng sub
+
+A plain wave below the rest, for weight.
+Một sóng trơn nằm dưới, để tiếng nặng hơn.
+
+Saw
+Răng cưa
+
+Sub octave
+Quãng tám sub
+
+How far below the note it plays.
+Thấp hơn nốt bao nhiêu.
+
+Sub level
+Mức sub
+
+How loud the sub is.
+Sub to cỡ nào.
+
+Noise
+Tiếng xì
+
+The colour of the noise.
+Màu của tiếng xì.
+
+White
+Trắng
+
+Crackle
+Lách tách
+
+A little noise gives breath and bite.
+Một chút xì làm tiếng có hơi thở và độ cắn.
+
+Filter on
+Bật bộ lọc
+
+Switches the filter.
+Bật tắt bộ lọc.
+
+Filter type
+Loại lọc
+
+Low pass keeps the bass, high pass keeps the highs, band pass keeps the middle. Ladder is the fat analog one.
+Low pass giữ phần trầm, high pass giữ phần cao, band pass giữ phần giữa. Ladder là kiểu analog dày.
+
+Low pass 12
+Low pass 12
+
+Low pass 24
+Low pass 24
+
+Ladder
+Ladder
+
+High pass 12
+High pass 12
+
+High pass 24
+High pass 24
+
+Band pass
+Band pass
+
+Notch
+Notch
+
+Comb
+Comb
+
+The knob that shapes a synth sound most: how much of the highs gets through.
+Nút tạo hình tiếng synth nhiều nhất: cho bao nhiêu phần cao đi qua.
+
+Makes the edge ring. High values whistle.
+Làm mép lọc ngân lên. Cao quá thì huýt.
+
+Pushes the sound into the filter for more grit.
+Đẩy tiếng mạnh hơn vào bộ lọc cho gắt.
+
+Envelope
+Đường biên
+
+How far envelope 2 opens the filter with every note. This is what makes a pluck.
+Mỗi nốt, đường biên 2 mở bộ lọc bao nhiêu. Đây là thứ tạo ra tiếng pluck.
+
+Follow key
+Theo phím
+
+Higher notes open the filter further, so they stay as bright as low ones.
+Nốt cao mở lọc nhiều hơn, để sáng đều như nốt thấp.
+
+Filter 2 on
+Bật lọc 2
+
+A second filter after the first.
+Bộ lọc thứ hai nối sau bộ đầu.
+
+Filter 2 type
+Loại lọc 2
+
+What the second filter lets through.
+Bộ lọc thứ hai cho cái gì đi qua.
+
+Where the second filter works.
+Bộ lọc thứ hai làm việc ở đâu.
+
+Resonance 2
+Cộng hưởng 2
+
+Makes its edge ring.
+Làm mép của nó ngân lên.
+
+Play
+Kiểu chơi
+
+Chords plays many notes, One note cuts the last one off, Legato slides on without a new attack.
+Hợp âm chơi nhiều nốt, Một nốt thì nốt sau ngắt nốt trước, Legato trượt sang mà không đánh lại.
+
+Chords
+Hợp âm
+
+Legato
+Legato
+
+Glide
+Trượt
+
+Time to slide from one note to the next.
+Thời gian trượt từ nốt này sang nốt kế.
+
+Bend range
+Tầm uốn
+
+How far the pitch wheel reaches, in semitones.
+Bánh uốn cao độ đi được bao xa, tính bằng bán cung.
+
+How much harder notes are louder.
+Bấm mạnh thì to hơn bao nhiêu.
+
+Random start
+Bắt đầu ngẫu nhiên
+
+0% starts every note the same way, for punchy basses. 100% is loose and alive.
+0% nốt nào cũng bắt đầu giống nhau, hợp bass chắc. 100% thì lỏng và sống.
+
+Vibrato
+Rung
+
+Shakes the pitch a little.
+Rung cao độ một chút.
+
+Tiny differences from note to note, as in old analog synths.
+Mỗi nốt khác nhau tí xíu, như synth analog cũ.
+
+A knob of your own: send it to several things below and move them together.
+Nút của riêng bạn: nối nó với vài thứ bên dưới rồi vặn tất cả cùng lúc.
+
+A knob of your own.
+Nút của riêng bạn.
+
+Warm saturation at the end.
+Làm ấm ở khâu cuối.
+
+Chorus
+Chorus
+
+Wider and softer.
+Rộng và mềm hơn.
+
+Echo
+Tiếng vọng
+
+Echoes in time with the song.
+Vọng lại theo nhịp bài.
+
+Room
+Phòng
+
+Space around the sound.
+Không gian quanh tiếng.
+
+Level of the whole synth.
+Âm lượng của cả synth.
+
+Route
+Đường đi
+
+Which oscillators go through filter 1.
+Bộ dao động nào đi qua lọc 1.
+
+All
+Tất cả
+
+A only
+Chỉ A
+
+B only
+Chỉ B
+
+Bite
+Độ cắn
+
+Folds each note into itself, before the filter.
+Gập mỗi nốt vào chính nó, trước bộ lọc.
+
+FM Synth
+FM Synth
+
+Four sines that shake each other. Bells, electric pianos, glassy keys and hard basses.
+Bốn sóng sin rung lẫn nhau. Ra chuông, piano điện, phím trong như kính và bass gắt.
+
+Ratio
+Tỉ lệ
+
+Pitch of this sine against the note. Whole numbers sound clean, others like bells and metal.
+Cao độ của sóng này so với nốt. Số tròn thì sạch, số lẻ thì như chuông và kim loại.
+
+Slightly off makes it move.
+Lệch một chút thì tiếng chuyển động.
+
+For a sine that is heard: loudness. For one that shakes another: brightness.
+Với sóng nghe được: độ to. Với sóng đi rung sóng khác: độ sáng.
+
+Time to rise.
+Thời gian lên.
+
+Time to fall.
+Thời gian xuống.
+
+What stays while the note is held.
+Phần còn lại khi vẫn giữ phím.
+
+Time to die away after the note.
+Thời gian tắt sau khi nhả phím.
+
+Harder notes make this sine stronger.
+Bấm mạnh thì sóng này mạnh hơn.
+
+Plan
+Sơ đồ
+
+Which sine shakes which. The ones at the end of a chain are heard.
+Sóng nào rung sóng nào. Sóng cuối mỗi chuỗi là sóng nghe được.
+
+All heard
+Nghe cả bốn
+
+Feedback
+Hồi tiếp
+
+Sine 4 shakes itself: from a sine to a saw to noise.
+Sóng 4 tự rung chính nó: từ sin thành răng cưa rồi thành tiếng xì.
+
+Brightness
+Độ sáng
+
+All the shaking at once. The one knob to automate.
+Mọi độ rung cùng lúc. Nút đáng tự động hóa nhất.
+
+Soften highs
+Dịu phần cao
+
+Higher notes get less bright, as real keys do.
+Nốt cao bớt sáng đi, như phím đàn thật.
+
+A low pass over everything.
+Lọc bớt phần cao của tất cả.
+
+Tremolo
+Tremolo
+
+Swings from left to right, like an electric piano.
+Đưa qua lại trái phải, như piano điện.
+
+Tremolo rate
+Tốc độ tremolo
+
+How fast it swings.
+Đưa nhanh cỡ nào.
+
+Bass 808
+Bass 808
+
+The long, deep bass of hip hop and trap. Slides from note to note.
+Bass dài và sâu của hip hop, trap. Trượt từ nốt này sang nốt kia.
+
+How long the bass rings by itself.
+Bass tự ngân bao lâu.
+
+Rings out ignores where the note ends. The other stops with it.
+Ngân hết thì không quan tâm nốt dài hay ngắn. Lựa chọn kia thì dừng cùng nốt.
+
+Rings out
+Ngân hết
+
+As long as the note
+Dài bằng nốt
+
+How softly it stops at the end of the note.
+Hết nốt thì dừng êm cỡ nào.
+
+Punch
+Cú đấm
+
+Starts this many semitones higher and drops at once. It is what you feel as a kick.
+Bắt đầu cao hơn chừng này bán cung rồi rơi ngay. Đó là thứ bạn cảm thấy như cú kick.
+
+Drop time
+Thời gian rơi
+
+How fast the pitch falls into place.
+Cao độ rơi về chỗ nhanh cỡ nào.
+
+Click
+Tiếng tách
+
+A tick at the start, so that it is heard on small speakers.
+Một tiếng tách ở đầu, để loa nhỏ cũng nghe được.
+
+From a pure sine to a rounder, fuller wave.
+Từ sóng sin trơn đến sóng tròn đầy hơn.
+
+Grit type
+Kiểu gắt
+
+How the sound is bent.
+Bẻ tiếng theo cách nào.
+
+Warm
+Ấm
+
+Tube
+Đèn điện tử
+
+Tape
+Băng từ
+
+Hard
+Cứng
+
+Fuzz
+Fuzz
+
+Fold
+Gập
+
+Rectify
+Chỉnh lưu
+
+Grit
+Độ gắt
+
+Harmonics on top of the sub. Phones can only play these.
+Bồi âm chồng lên sub. Điện thoại chỉ phát được phần này.
+
+Tone
+Âm sắc
+
+Takes the highs off the grit.
+Bớt phần cao của độ gắt.
+
+Slide
+Trượt
+
+Time to slide when notes overlap.
+Thời gian trượt khi các nốt chồng nhau.
+
+Clean sub
+Sub sạch
+
+Mixes the pure sine back under the grit.
+Trộn sóng sin trơn trở lại bên dưới phần gắt.
+
+Level.
+Âm lượng.
+
+Drum Synth
+Drum Synth
+
+Makes kicks, snares, hats, claps, toms and cymbals from scratch.
+Tạo kick, snare, hat, clap, tom và cymbal từ con số không.
+
+Piece
+Loại trống
+
+What it is meant to be.
+Nó sẽ là gì.
+
+Kick
+Kick
+
+Snare
+Snare
+
+Clap
+Clap
+
+Closed hat
+Hat đóng
+
+Open hat
+Hat mở
+
+Tom
+Tom
+
+Rim
+Rim
+
+Cowbell
+Cowbell
+
+Cymbal
+Cymbal
+
+Shaker
+Shaker
+
+Zap
+Zap
+
+Tune
+Cao độ
+
+Pitch of the body. Try to match the kick to the key of the song.
+Cao độ của thân trống. Thử chỉnh kick cho hợp giọng của bài.
+
+How long it rings.
+Ngân bao lâu.
+
+Starts this many semitones higher and falls.
+Bắt đầu cao hơn chừng này bán cung rồi rơi xuống.
+
+How fast it falls.
+Rơi nhanh cỡ nào.
+
+Body
+Thân
+
+Level of the drum itself.
+Độ to của chính cái trống.
+
+Level of the hiss: snare wires, air, sizzle.
+Độ to của tiếng xì: dây snare, hơi, xèo.
+
+Noise decay
+Độ dài tiếng xì
+
+How long the noise lasts.
+Tiếng xì kéo dài bao lâu.
+
+Noise tone
+Màu tiếng xì
+
+Darker or brighter noise.
+Tiếng xì tối hay sáng.
+
+The very first tick.
+Tiếng tách đầu tiên.
+
+Louder and rougher.
+To và nhám hơn.
+
+Spreads the noise left and right. Keep kicks in the middle.
+Trải tiếng xì sang hai bên. Kick thì nên để ở giữa.
+
+Loose
+Thả lỏng
+
+Every hit is a little different, as from a hand.
+Cú nào cũng hơi khác, như tay người.
+
+How much harder hits are louder.
+Đánh mạnh thì to hơn bao nhiêu.
+
+Sampler
+Sampler
+
+Plays one recording at any pitch: drum hits, vocals, anything you drop on it.
+Chơi một bản thu ở mọi cao độ: tiếng trống, giọng, bất cứ gì bạn thả vào.
+
+Once plays to the end, whatever the note's length: right for drums. While held stops with the note.
+Một lần thì chơi đến hết, nốt dài ngắn gì cũng vậy: hợp với trống. Khi giữ thì dừng cùng nốt.
+
+Once
+Một lần
+
+While held
+Khi giữ
+
+Loop
+Lặp
+
+Semitones up or down.
+Lên hoặc xuống từng bán cung.
+
+A hundredth of a semitone at a time.
+Mỗi lần một phần trăm bán cung.
+
+Where in the recording it begins.
+Bắt đầu từ đâu trong bản thu.
+
+End
+Cuối
+
+Where it ends.
+Kết thúc ở đâu.
+
+Loop start
+Đầu vòng lặp
+
+Where the loop jumps back to.
+Vòng lặp quay về đâu.
+
+Loop fade
+Nối vòng lặp
+
+Hides the seam of the loop.
+Giấu chỗ nối của vòng lặp.
+
+Plays the recording from its end.
+Phát bản thu từ cuối về đầu.
+
+Off plays every note at the same pitch.
+Tắt thì nốt nào cũng cùng một cao độ.
+
+Cut itself
+Tự ngắt
+
+A new hit silences the last one, as on a real drum machine.
+Cú mới ngắt cú cũ, như máy trống thật.
+
+Hold
+Giữ
+
+Stays at the top this long.
+Ở trên đỉnh chừng này lâu.
+
+The level that stays.
+Mức còn lại.
+
+Filter
+Bộ lọc
+
+What the filter lets through.
+Bộ lọc cho cái gì đi qua.
+
+How much of the highs gets through.
+Cho bao nhiêu phần cao đi qua.
+
+Makes the edge ring.
+Làm mép lọc ngân lên.
+
+Filter envelope
+Đường biên lọc
+
+Opens or closes the filter with every note.
+Mỗi nốt mở hoặc đóng bộ lọc.
+
+Filter decay
+Thời gian lọc
+
+How fast it comes back.
+Trở về nhanh cỡ nào.
+
+Pitch drop
+Rơi cao độ
+
+Starts higher or lower and slides into place.
+Bắt đầu cao hoặc thấp hơn rồi trượt về chỗ.
+
+How fast it slides.
+Trượt nhanh cỡ nào.
+
+Slicer
+Slicer
+
+Cuts a loop into its hits and gives each one a key, so you can play the loop your own way.
+Cắt một đoạn lặp thành từng cú, mỗi cú một phím, để bạn chơi lại theo cách của mình.
+
+Cut by
+Cắt theo
+
+Hits finds where the sound jumps. The others cut in even steps.
+Từng cú thì tìm chỗ tiếng bật lên. Các lựa chọn khác cắt đều nhau.
+
+Hits
+Từng cú
+
+Sensitivity
+Độ nhạy
+
+Higher finds softer hits too.
+Cao hơn thì bắt được cả cú nhẹ.
+
+Loop length
+Độ dài đoạn lặp
+
+How many beats the loop is long, for cutting in even steps.
+Đoạn lặp dài mấy phách, để cắt đều.
+
+First key
+Phím đầu
+
+The key that plays the first slice. The next slices follow upwards.
+Phím chơi lát đầu tiên. Các lát sau đi dần lên.
+
+How softly a slice ends with its note.
+Lát cắt dừng êm cỡ nào khi hết nốt.
+
+Play whole slice
+Chơi hết lát
+
+Plays a slice to its end, even if the note is short.
+Chơi lát đến hết, dù nốt ngắn.
+
+Plays every slice from its end.
+Chơi mỗi lát từ cuối về đầu.
+
+Real Instruments
+Nhạc cụ thật
+
+Pianos, strings, guitars and more, recorded note by note.
+Piano, dàn dây, guitar và nhiều nữa, thu từng nốt một.
+
+Softens the start of each note.
+Làm mềm đầu mỗi nốt.
+
+How long notes ring after you let go. 1.00 is as recorded.
+Nốt ngân bao lâu sau khi nhả. 1.00 là như lúc thu.
+
+Left is darker, right is brighter.
+Trái thì tối hơn, phải thì sáng hơn.
+
+Dynamics
+Mạnh nhẹ
+
+How much louder hard notes are than soft ones.
+Nốt mạnh to hơn nốt nhẹ bao nhiêu.
+
+Left takes the gently played recordings, right the hard ones.
+Trái thì lấy bản thu chơi nhẹ, phải thì lấy bản chơi mạnh.
+
+How far it is spread left and right.
+Trải sang hai bên bao nhiêu.
+
+Tiny differences in pitch and level, as from a hand.
+Cao độ và độ to lệch tí xíu, như tay người.
+
+Warmth
+Độ ấm
+
+Soft saturation.
+Bão hòa nhẹ.
+
+Equalizer
+Equalizer
+
+Turns parts of the sound up or down: bass on the left, air on the right. Cut what gets in the way before you boost.
+Tăng giảm từng phần của tiếng: trầm bên trái, cao bên phải. Hãy cắt chỗ vướng trước khi tăng.
+
+Band on
+Bật dải
+
+Switches this band.
+Bật tắt dải này.
+
+Band type
+Kiểu dải
+
+Bell: around one spot. Shelf: everything below or above. Cut: takes away everything beyond. Notch: a very narrow hole.
+Bell: quanh một điểm. Shelf: mọi thứ ở dưới hoặc ở trên. Cut: bỏ hết phần bên ngoài. Notch: một lỗ rất hẹp.
+
+Bell
+Bell
+
+Low shelf
+Low shelf
+
+High shelf
+High shelf
+
+Low cut
+Low cut
+
+High cut
+High cut
+
+Frequency
+Tần số
+
+Where the band works. Under 100 Hz is weight, 200 to 500 is mud or body, 2 to 5 kHz is presence, above 10 kHz is air.
+Dải này làm việc ở đâu. Dưới 100 Hz là độ nặng, 200 đến 500 là đục hoặc đầy, 2 đến 5 kHz là độ rõ, trên 10 kHz là độ thoáng.
+
+Gain
+Mức tăng
+
+How much louder or quieter. 2 or 3 dB is often enough.
+To hay nhỏ hơn bao nhiêu. 2 hoặc 3 dB thường là đủ.
+
+High numbers are narrow, low numbers are wide. Cut narrow, boost wide.
+Số lớn thì hẹp, số nhỏ thì rộng. Cắt thì hẹp, tăng thì rộng.
+
+Slope
+Độ dốc
+
+How steeply a cut falls.
+Đường cắt dốc cỡ nào.
+
+12 dB
+12 dB
+
+24 dB
+24 dB
+
+48 dB
+48 dB
+
+Level after the equalizer. Turn it down by as much as you boosted, to compare fairly.
+Âm lượng sau equalizer. Giảm bằng đúng phần bạn đã tăng để so cho công bằng.
+
+Lets only part of the sound through and can move by itself, for sweeps and wobbles.
+Chỉ cho một phần tiếng đi qua và tự chuyển động được, để quét và lắc.
+
+Type
+Kiểu
+
+Where the filter starts to take away. Automate this one for build-ups.
+Bộ lọc bắt đầu cắt từ đâu. Hãy tự động hóa nút này cho đoạn dâng.
+
+How the movement goes.
+Chuyển động đi kiểu gì.
+
+Speed of the movement when it runs freely.
+Tốc độ chuyển động khi chạy tự do.
+
+Length of one movement in time with the song.
+Một vòng chuyển động dài bao nhiêu theo nhịp bài.
+
+Movement
+Chuyển động
+
+How far the cutoff moves up and down.
+Cutoff đi lên xuống bao xa.
+
+Follow loudness
+Theo độ to
+
+Louder sound opens the filter: auto wah.
+Tiếng to thì mở bộ lọc: auto wah.
+
+Blends with the original.
+Trộn với tiếng gốc.
+
+Distortion
+Distortion
+
+Adds harmonics: a little makes a sound warmer and easier to hear on small speakers, a lot makes it scream.
+Thêm bồi âm: một chút thì ấm và dễ nghe trên loa nhỏ, nhiều thì gào lên.
+
+Warm, Tube and Tape are soft. Hard and Fuzz are for guitars and basses. Fold and Rectify sound like synths.
+Ấm, Đèn điện tử và Băng từ thì mềm. Cứng và Fuzz hợp guitar và bass. Gập và Chỉnh lưu nghe như synth.
+
+How hard the sound is pushed.
+Đẩy tiếng mạnh cỡ nào.
+
+Lean
+Nghiêng
+
+Bends one side more than the other, which adds even harmonics.
+Bẻ một phía nhiều hơn phía kia, thêm bồi âm chẵn.
+
+Keep bass clean
+Giữ bass sạch
+
+Everything below stays undistorted, so the bass keeps its weight.
+Mọi thứ dưới mức này không bị méo, nên bass vẫn nặng.
+
+Level afterwards.
+Âm lượng sau đó.
+
+Bitcrusher
+Bitcrusher
+
+Lowers the quality on purpose, for the sound of old games and samplers.
+Cố tình hạ chất lượng, ra tiếng của game và sampler đời cũ.
+
+Bits
+Bits
+
+Fewer bits make it noisier and rougher.
+Ít bit thì nhiễu và nhám hơn.
+
+Lower rates sound like toys and old consoles.
+Tần số thấp nghe như đồ chơi và máy game cũ.
+
+Smooth
+Mượt
+
+Takes the sharpest edge off.
+Bớt chỗ sắc nhất.
+
+Cassette
+Cassette
+
+Wobble, hiss, crackle and dull highs of an old tape. The quickest way to lofi.
+Lắc lư, xì, lách tách và phần cao đục của băng cũ. Đường nhanh nhất đến lofi.
+
+Wobble
+Lắc lư
+
+Slow drift in pitch, like a tired motor.
+Cao độ trôi chậm, như động cơ mỏi.
+
+Flutter
+Rung nhanh
+
+Fast, small shakes in pitch.
+Rung nhỏ và nhanh về cao độ.
+
+Age
+Độ cũ
+
+Takes away highs and lows, as if heard from an old speaker.
+Bớt cả cao lẫn trầm, như nghe từ loa cũ.
+
+Hiss
+Tiếng xì băng
+
+Noise of the tape.
+Tiếng nhiễu của băng.
+
+Dust on a record.
+Bụi trên đĩa than.
+
+Compressor
+Compressor
+
+Turns loud moments down so that the whole can be louder and steadier. Can listen to another track.
+Hạ những lúc quá to để cả tiếng đều và to hơn. Nghe theo kênh khác được.
+
+Threshold
+Ngưỡng
+
+Sound above this level gets turned down. Lower it until the needle moves on the loud parts.
+Tiếng to hơn mức này sẽ bị hạ. Kéo xuống đến khi kim nhúc nhích ở chỗ to.
+
+How hard it presses. 2:1 is gentle, 4:1 is firm, inf:1 is a wall.
+Nén mạnh cỡ nào. 2:1 là nhẹ, 4:1 là chắc, inf:1 là bức tường.
+
+How soon it reacts. A slow attack lets the punch of a drum through.
+Phản ứng sớm hay muộn. Attack chậm thì cú đánh của trống vẫn lọt qua.
+
+How soon it lets go. In time with the song it breathes, too short and it distorts.
+Buông ra sớm hay muộn. Khớp nhịp thì nó thở theo bài, quá ngắn thì méo.
+
+Knee
+Độ mềm
+
+A wide knee starts softly before the threshold.
+Rộng thì bắt đầu nén nhẹ từ trước ngưỡng.
+
+Make-up
+Bù âm lượng
+
+Brings the level back after pressing.
+Kéo âm lượng lên lại sau khi nén.
+
+Auto make-up
+Tự bù
+
+Guesses the make-up level from threshold and ratio.
+Tự đoán mức bù từ ngưỡng và tỉ lệ.
+
+Ignore bass
+Bỏ qua bass
+
+The detector does not hear anything below this, so that the kick does not push everything down.
+Bộ dò không nghe gì dưới mức này, để kick không đẩy mọi thứ xuống.
+
+Blends the pressed sound with the original, which keeps it lively.
+Trộn tiếng nén với tiếng gốc, giúp nó vẫn sống động.
+
+Listen to other track
+Nghe theo kênh khác
+
+Reacts to the track picked as sidechain instead of its own sound: the way to make a pad duck under a kick.
+Phản ứng theo kênh được chọn thay vì theo chính nó: cách để pad cúi xuống khi kick đánh.
+
+Limiter
+Limiter
+
+Stops the sound from ever passing a ceiling. Belongs last on the master.
+Không cho tiếng vượt trần. Đặt cuối cùng trên master.
+
+Pushes the sound into the ceiling. More is louder, until it gets flat and tired.
+Đẩy tiếng vào trần. Càng nhiều càng to, cho đến lúc bẹt và mệt tai.
+
+Ceiling
+Trần
+
+Nothing gets louder than this. -1 dB keeps streaming sites from distorting.
+Không gì to hơn mức này. -1 dB giúp các trang nghe nhạc không làm méo.
+
+Short is louder, long is cleaner.
+Ngắn thì to hơn, dài thì sạch hơn.
+
+Link sides
+Nối hai bên
+
+Turns both sides down together, so the middle stays in the middle.
+Hạ hai bên cùng lúc, để thứ ở giữa vẫn ở giữa.
+
+Squash
+Ép bẹt
+
+Presses bass, middle and highs flat on their own and lifts what is quiet. Modern, bright and in your face.
+Ép trầm, giữa và cao riêng từng phần, kéo chỗ nhỏ lên. Hiện đại, sáng và sát tai.
+
+Depth
+Độ sâu
+
+How much of the effect. 20 to 40% is plenty for most sounds.
+Dùng bao nhiêu. 20 đến 40% là đủ cho hầu hết tiếng.
+
+Higher is slower and smoother, lower is faster and rougher.
+Cao thì chậm và mượt, thấp thì nhanh và nhám.
+
+Lift quiet
+Kéo chỗ nhỏ lên
+
+Brings up what is quiet: tails, breath, room.
+Kéo lên những gì nhỏ: đuôi, hơi thở, phòng.
+
+Press loud
+Ép chỗ to xuống
+
+Holds down what is loud.
+Giữ xuống những gì to.
+
+Low
+Trầm
+
+Level of the bass band.
+Mức của dải trầm.
+
+Mid
+Giữa
+
+Level of the middle band.
+Mức của dải giữa.
+
+High
+Cao
+
+Level of the high band.
+Mức của dải cao.
+
+Low split
+Ranh giới trầm
+
+Where bass ends and the middle begins.
+Trầm hết ở đâu và giữa bắt đầu ở đâu.
+
+High split
+Ranh giới cao
+
+Where the middle ends and the highs begin.
+Giữa hết ở đâu và cao bắt đầu ở đâu.
+
+Makes the start of each hit stronger or softer, and its tail longer or shorter.
+Làm đầu mỗi cú mạnh hay mềm hơn, đuôi dài hay ngắn hơn.
+
+The first moment of each hit: up for snap, down to push it back.
+Khoảnh khắc đầu của mỗi cú: lên thì bật, xuống thì lùi lại.
+
+Tail
+Đuôi
+
+What comes after the hit: up for room, down to make it dry and tight.
+Phần sau cú đánh: lên thì có không gian, xuống thì khô và gọn.
+
+Gate
+Gate
+
+Shuts when the sound gets quiet, to clean up noise between notes.
+Đóng lại khi tiếng nhỏ, để dọn nhiễu giữa các nốt.
+
+Opens when the sound is louder than this.
+Mở khi tiếng to hơn mức này.
+
+How fast it opens.
+Mở nhanh cỡ nào.
+
+Stays open at least this long.
+Mở ít nhất chừng này lâu.
+
+How fast it closes.
+Đóng nhanh cỡ nào.
+
+Closed level
+Mức khi đóng
+
+How quiet it gets when closed.
+Khi đóng thì nhỏ đến đâu.
+
+Reverb
+Reverb
+
+Puts the sound in a room, a hall or a cave.
+Đặt tiếng vào một căn phòng, hội trường hay hang động.
+
+From a closet to a cathedral.
+Từ cái tủ đến nhà thờ lớn.
+
+How long the tail lasts. Fast songs want short ones.
+Đuôi vang kéo dài bao lâu. Bài nhanh thì cần ngắn.
+
+Pre-delay
+Chờ trước
+
+A gap before the room answers. It keeps the sound itself clear and up front.
+Một khoảng trống trước khi phòng đáp lại. Nhờ vậy tiếng gốc vẫn rõ và ở phía trước.
+
+Highs above this die away sooner, as in a room with curtains.
+Phần cao trên mức này tắt sớm hơn, như phòng có rèm.
+
+Cut lows
+Cắt trầm
+
+Keeps bass out of the room. Almost every mix gets clearer with this.
+Không cho bass vào phòng. Hầu như bản phối nào cũng rõ hơn nhờ nút này.
+
+Smoothness
+Độ mịn
+
+Low lets you hear single echoes, high is a cloud.
+Thấp thì nghe từng tiếng vọng, cao thì thành một đám mây.
+
+Shimmer
+Lung linh
+
+Slow movement in the tail, so it never sounds metallic.
+Đuôi vang chuyển động chậm, để không nghe như kim loại.
+
+First echoes
+Tiếng vọng đầu
+
+The first bounces off the walls. They tell the ear how near you are.
+Những lần dội đầu tiên từ tường. Chúng cho tai biết bạn ở gần cỡ nào.
+
+How far it reaches to the sides.
+Vươn sang hai bên bao xa.
+
+Step aside
+Nhường chỗ
+
+The tail goes down while the sound plays and comes back in the gaps.
+Đuôi vang nhỏ xuống khi tiếng đang chơi và quay lại ở khoảng trống.
+
+How much room. 100% on a send track.
+Nhiều hay ít phòng. Trên kênh gửi thì để 100%.
+
+Time in
+Thời gian theo
+
+Beats keeps the echoes in time with the song.
+Chọn Phách thì tiếng vọng luôn khớp nhịp bài.
+
+Seconds
+Giây
+
+Time
+Thời gian
+
+Length of one echo. 1/8. (dotted) is the classic for melodies.
+Độ dài một tiếng vọng. 1/8. (có chấm) là kiểu kinh điển cho giai điệu.
+
+Length of one echo when it runs freely.
+Độ dài một tiếng vọng khi chạy tự do.
+
+Sides
+Hai bên
+
+Ping-pong throws the echo from left to right.
+Ping-pong ném tiếng vọng từ trái sang phải.
+
+Stereo
+Stereo
+
+Ping-pong
+Ping-pong
+
+Wide
+Rộng
+
+How many echoes. Above 100% it grows by itself: careful.
+Bao nhiêu tiếng vọng. Trên 100% thì nó tự lớn dần: cẩn thận.
+
+Thinner echoes stay out of the way.
+Tiếng vọng mỏng hơn thì không vướng.
+
+Cut highs
+Cắt cao
+
+Darker echoes sit further back.
+Tiếng vọng tối hơn thì lùi ra sau.
+
+Each echo gets a little more worn, like tape.
+Mỗi tiếng vọng lại cũ đi một chút, như băng từ.
+
+Slight drift in pitch.
+Cao độ trôi nhẹ.
+
+Echoes go down while the sound plays and come back in the gaps.
+Tiếng vọng nhỏ xuống khi tiếng đang chơi và quay lại ở khoảng trống.
+
+How loud the echoes are.
+Tiếng vọng to cỡ nào.
+
+Copies the sound a few times, slightly out of tune, so that it gets wide and soft.
+Chép tiếng ra vài bản, hơi lệch cao độ, để nó rộng và mềm.
+
+How fast the copies drift.
+Các bản chép trôi nhanh cỡ nào.
+
+How far they drift out of tune.
+Chúng lệch cao độ bao xa.
+
+Copies
+Số bản chép
+
+More copies, thicker sound.
+Nhiều bản hơn, tiếng dày hơn.
+
+How late the copies are.
+Các bản chép đến muộn bao nhiêu.
+
+Everything below stays as it was.
+Mọi thứ dưới mức này giữ nguyên.
+
+How far the copies are spread.
+Các bản chép trải ra bao nhiêu.
+
+How loud the copies are.
+Các bản chép to cỡ nào.
+
+Flanger
+Flanger
+
+A jet passing by: a very short echo that moves.
+Máy bay phản lực bay ngang: một tiếng vọng rất ngắn đang chuyển động.
+
+How fast it sweeps.
+Quét nhanh cỡ nào.
+
+How far it sweeps.
+Quét xa cỡ nào.
+
+Where the sweep starts.
+Bắt đầu quét từ đâu.
+
+Makes it ring. Negative values sound hollow.
+Làm nó ngân lên. Số âm nghe rỗng.
+
+Lets left and right sweep apart.
+Cho trái và phải quét lệch nhau.
+
+Strongest at 50%.
+Mạnh nhất ở 50%.
+
+Phaser
+Phaser
+
+Moving notches that swirl through the sound.
+Những lỗ hổng xoáy qua tiếng.
+
+How fast it swirls.
+Xoáy nhanh cỡ nào.
+
+How far it moves.
+Đi xa cỡ nào.
+
+Around which frequency it moves.
+Chuyển động quanh tần số nào.
+
+Sharper, more vocal.
+Sắc hơn, giống giọng người hơn.
+
+Stages
+Số tầng
+
+More stages, more notches.
+Nhiều tầng hơn, nhiều lỗ hơn.
+
+Lets left and right move apart.
+Cho trái và phải đi lệch nhau.
+
+Width, balance and level. Keeps the bass in the middle, where it belongs.
+Độ rộng, cân bằng và âm lượng. Giữ bass ở giữa, đúng chỗ của nó.
+
+0% is mono, 200% is very wide. Check in mono that nothing disappears.
+0% là mono, 200% là rất rộng. Nghe thử mono xem có gì biến mất không.
+
+Mono below
+Mono phần dưới
+
+Keeps everything below in the middle. 120 Hz is a good place.
+Giữ mọi thứ dưới mức này ở giữa. 120 Hz là chỗ tốt.
+
+Balance
+Cân bằng
+
+Delays one side a little, which makes a mono sound wide.
+Làm một bên trễ đi chút xíu, khiến tiếng mono nghe rộng.
+
+Louder or quieter.
+To hoặc nhỏ hơn.
+
+Flip phase
+Đảo pha
+
+Turns the wave upside down, for two recordings of the same thing that cancel each other.
+Lật ngược sóng, dùng khi hai bản thu của cùng một thứ triệt tiêu nhau.
+
+Mono
+Mono
+
+Both sides the same. Listen like this now and then: many phones and clubs do.
+Hai bên như nhau. Thỉnh thoảng hãy nghe kiểu này: nhiều điện thoại và quán bar phát như vậy.
+
+Stutter
+Stutter
+
+Repeats, slows, reverses and chops what plays, in time with the song.
+Lặp, làm chậm, đảo ngược và chặt tiếng đang phát, theo nhịp bài.
+
+How the last bar is played again: repeated, slowed or backwards. Automate it for fills.
+Ô nhịp vừa rồi được phát lại kiểu gì: lặp, chậm hay ngược. Tự động hóa nó cho đoạn chuyển.
+
+Straight
+Bình thường
+
+Repeat 1/4
+Lặp 1/4
+
+Repeat 1/8
+Lặp 1/8
+
+Repeat 1/16
+Lặp 1/16
+
+Repeat 1/32
+Lặp 1/32
+
+Build-up repeat
+Lặp dồn dần
+
+Half speed
+Chậm một nửa
+
+Half speed, 1 bar
+Chậm một nửa, 1 ô nhịp
+
+Reverse 1/8
+Ngược 1/8
+
+Reverse 1/4
+Ngược 1/4
+
+Tape stop
+Dừng băng
+
+Tape stop, last beat
+Dừng băng, phách cuối
+
+Triplet repeat
+Lặp chùm ba
+
+Scratch
+Cào đĩa
+
+Skip back
+Nhảy lùi
+
+A rhythm of loud and quiet on top.
+Một nhịp to nhỏ đặt lên trên.
+
+Open
+Mở
+
+Gate 1/4
+Cổng 1/4
+
+Gate 1/8
+Cổng 1/8
+
+Gate 1/16
+Cổng 1/16
+
+Trance A
+Trance A
+
+Trance B
+Trance B
+
+Offbeats
+Lệch phách
+
+Triplets
+Chùm ba
+
+Swell 1/4
+Dâng 1/4
+
+Fall 1/8
+Rơi 1/8
+
+Chop 3-3-2
+Chặt 3-3-2
+
+Fade in, 1 bar
+To dần, 1 ô nhịp
+
+Fade out, 1 bar
+Nhỏ dần, 1 ô nhịp
+
+Volume depth
+Độ sâu âm lượng
+
+How quiet the quiet parts get.
+Chỗ nhỏ thì nhỏ đến đâu.
+
+Soft edges
+Mép mềm
+
+Rounds the cuts, so they do not click.
+Bo tròn chỗ cắt để không nghe tiếng tách.
+
+Automate this from 0 to 100% to switch it in for a moment.
+Tự động hóa từ 0 đến 100% để bật nó lên trong chốc lát.
+
+Pump
+Pump
+
+Ducks the sound on every beat, as if the kick pushed it away.
+Tiếng cúi xuống ở mỗi phách, như bị kick đẩy ra.
+
+Follows
+Đi theo
+
+The beat is steady and needs nothing else. Another track follows the real kick.
+Phách thì đều và không cần gì khác. Kênh khác thì đi theo kick thật.
+
+The beat
+Phách
+
+Another track
+Kênh khác
+
+Every
+Mỗi
+
+How often it ducks. 1/4 is four on the floor.
+Bao lâu cúi một lần. 1/4 là bốn lần mỗi ô nhịp.
+
+How far the sound goes down.
+Tiếng xuống bao xa.
+
+How much of the beat it takes to come back.
+Mất bao nhiêu phần của phách để trở lại.
+
+Curve
+Độ cong
+
+Left comes back early, right hangs low and then rushes up.
+Trái thì về sớm, phải thì nằm thấp rồi vọt lên.
+
+Stays down for this part of the beat.
+Nằm dưới chừng này phần của phách.
+
+Only below
+Chỉ phần dưới
+
+Ducks only the bass and leaves the highs alone.
+Chỉ cúi phần bass, để yên phần cao.
+
+Moves the dip earlier or later.
+Dời chỗ cúi sớm hay muộn hơn.
+
+Leads
+Leads
+
+The big wide saw of dance music.
+Tiếng răng cưa to rộng của nhạc dance.
+
+Gentle and singing, with a little vibrato.
+Dịu và như đang hát, rung nhẹ.
+
+Plain and strong. Slides when notes overlap.
+Thẳng và mạnh. Trượt khi nốt chồng nhau.
+
+An old game console.
+Máy chơi game đời cũ.
+
+Lonely and high, for trap and lofi.
+Cô đơn và cao, cho trap và lofi.
+
+Tears at the start of each note.
+Xé ở đầu mỗi nốt.
+
+Says something without words.
+Nói điều gì đó mà không có lời.
+
+Plucks
+Plucks
+
+Short and clear, for melodies and arpeggios.
+Ngắn và rõ, cho giai điệu và arpeggio.
+
+Round and warm.
+Tròn và ấm.
+
+Little metal tongues.
+Những lưỡi kim loại nhỏ.
+
+Cold and sparkling.
+Lạnh và lấp lánh.
+
+For fast runs over a big beat.
+Cho chuỗi nốt nhanh trên nhịp lớn.
+
+A string with a hand on it.
+Dây đàn có bàn tay chặn lên.
+
+Pads
+Pads
+
+A soft bed for everything else.
+Một lớp nền mềm cho mọi thứ khác.
+
+Voices far away.
+Giọng người ở rất xa.
+
+Slowly turning light.
+Ánh sáng xoay chậm.
+
+Something waits behind the door.
+Có gì đó chờ sau cánh cửa.
+
+An orchestra made of electricity.
+Dàn nhạc làm bằng điện.
+
+Dusty and a bit out of tune.
+Phủ bụi và hơi lệch tông.
+
+Basses
+Basses
+
+Only the floor. Pair it with something you can hear on a phone.
+Chỉ có phần nền. Hãy ghép với thứ gì nghe được trên điện thoại.
+
+The growling bass of drum and bass.
+Tiếng bass gầm của drum and bass.
+
+Squelches. Turn the cutoff while it plays.
+Kêu nhóp nhép. Vặn cutoff khi nó đang chơi.
+
+Short and round, for house.
+Ngắn và tròn, cho house.
+
+Talks in time with the beat.
+Nói chuyện theo nhịp.
+
+Opens and shuts its mouth.
+Há miệng rồi ngậm lại.
+
+Fits under almost any song.
+Hợp với gần như mọi bài.
+
+Keys
+Phím
+
+Late evening chords.
+Hợp âm lúc tối muộn.
+
+Holds as long as you do.
+Bạn giữ bao lâu, nó ngân bấy lâu.
+
+The bass and stabs of old house.
+Bass và stab của house đời đầu.
+
+A music box with electricity.
+Hộp nhạc chạy điện.
+
+Stabs
+Stabs
+
+One key, a whole crowd.
+Một phím, cả đám đông.
+
+A section that stands up at once.
+Cả dàn kèn đứng dậy cùng lúc.
+
+Hold a key for two bars before the drop.
+Giữ một phím hai ô nhịp trước đoạn drop.
+
+After the drop, everything sinks.
+Sau drop, mọi thứ chìm xuống.
+
+Pew.
+Chíu.
+
+The one from the ballads. Hit harder for more bark.
+Tiếng của những bản ballad. Bấm mạnh hơn thì gắt hơn.
+
+Clear and cold.
+Trong và lạnh.
+
+Funky and dry.
+Funky và khô.
+
+A church in the next valley.
+Nhà thờ ở thung lũng bên cạnh.
+
+Small, sweet and slightly sad.
+Nhỏ, ngọt và hơi buồn.
+
+Ice that rings.
+Băng biết ngân.
+
+Wooden bars and soft mallets.
+Thanh gỗ và dùi mềm.
+
+Tight and full.
+Chặt và đầy.
+
+With a thumb.
+Gảy bằng ngón cái.
+
+Hard and dirty.
+Cứng và bẩn.
+
+Others
+Khác
+
+Breath and wood.
+Hơi thở và gỗ.
+
+Gets brighter as it gets louder.
+Càng to càng sáng.
+
+Big, slow and strange.
+Lớn, chậm và lạ.
+
+Quiet water.
+Mặt nước lặng.
+
+A pure long bass. Needs good speakers.
+Bass dài và trơn. Cần loa tốt.
+
+The usual one, with enough grit for phones.
+Kiểu thường dùng, đủ gắt để điện thoại nghe được.
+
+Pushed until it growls.
+Đẩy đến khi nó gầm.
+
+For the loudest part of the song.
+Cho đoạn to nhất của bài.
+
+Leaves room between the hits.
+Chừa chỗ giữa các cú.
+
+Let notes overlap and it slides.
+Để nốt chồng nhau là nó trượt.
+
+Bass
+Bass
+
+Round and short.
+Tròn và ngắn.
+
+Felt more than heard.
+Cảm thấy nhiều hơn nghe thấy.
+
+Warm and a bit worn.
+Ấm và hơi cũ.
+
+Kicks
+Kicks
+
+A clean, soft kick that fits almost anything.
+Kick sạch và mềm, hợp với gần như mọi thứ.
+
+Four of these in a bar and people dance.
+Bốn cú mỗi ô nhịp là người ta nhảy.
+
+Short, to leave room for the 808.
+Ngắn, để chừa chỗ cho 808.
+
+Kick and bass in one.
+Kick và bass trong một.
+
+Dull and friendly.
+Đục và thân thiện.
+
+Distorted, for the fast and loud.
+Méo, cho nhạc nhanh và to.
+
+Rumbles on after the hit.
+Còn rền sau cú đánh.
+
+Snares
+Snares
+
+A bit of everything.
+Mỗi thứ một chút.
+
+Cuts through a full song.
+Cắt xuyên qua cả bài dày.
+
+Low and heavy.
+Thấp và nặng.
+
+As if from an old record.
+Như lấy từ đĩa cũ.
+
+Hits you in the chest.
+Đập vào ngực bạn.
+
+Swept, not hit.
+Quét chứ không đánh.
+
+Claps
+Claps
+
+Several hands at once.
+Nhiều bàn tay cùng lúc.
+
+Dry and quick.
+Khô và nhanh.
+
+A whole room.
+Cả căn phòng.
+
+Two fingers.
+Hai ngón tay.
+
+Hats
+Hats
+
+Short and light.
+Ngắn và nhẹ.
+
+For fast rolls.
+Cho chuỗi hat nhanh.
+
+Hides behind the beat.
+Nấp sau nhịp.
+
+On the offbeat, against the kick.
+Lệch phách, đối với kick.
+
+Sizzles out.
+Xèo rồi tắt dần.
+
+Percussion
+Bộ gõ
+
+Wood on metal.
+Gỗ trên kim loại.
+
+For fills.
+Cho đoạn chuyển.
+
+For fills, higher.
+Cho đoạn chuyển, cao hơn.
+
+A hand on skin.
+Bàn tay trên da trống.
+
+More of it.
+Thêm nữa đi.
+
+Plays the melody in phonk. Write notes for it in the piano roll.
+Chơi giai điệu trong phonk. Viết nốt cho nó trong piano roll.
+
+Rice in a tin.
+Gạo trong hộp thiếc.
+
+Little discs that rattle.
+Những đĩa nhỏ kêu lách cách.
+
+Cymbals
+Cymbals
+
+Marks the start of a new part.
+Đánh dấu chỗ bắt đầu phần mới.
+
+Keeps time above everything.
+Giữ nhịp phía trên mọi thứ.
+
+An electric spark.
+Một tia lửa điện.
+
+One deep hit for the first beat of a new part.
+Một cú trầm cho phách đầu của phần mới.
+
+Fix
+Sửa
+
+Nobody hears it, but it eats loudness.
+Không ai nghe thấy, nhưng nó ăn mất độ to.
+
+When everything together sounds dull.
+Khi mọi thứ gộp lại nghe đục.
+
+When it hurts to turn it up.
+Khi vặn to lên thì chói tai.
+
+Shape
+Tạo hình
+
+Put it on the music, not on the voice.
+Đặt lên nhạc, đừng đặt lên giọng.
+
+A good start for singing.
+Khởi đầu tốt cho giọng hát.
+
+Weight below, tick above, nothing between.
+Nặng ở dưới, tách ở trên, giữa để trống.
+
+For hats and everything that has no business in the bass.
+Cho hat và mọi thứ không có việc gì ở phần bass.
+
+A voice from the other end.
+Giọng nói từ đầu dây bên kia.
+
+Everyday
+Dùng hằng ngày
+
+Hold it together without being noticed.
+Giữ mọi thứ lại với nhau mà không ai nhận ra.
+
+Every word equally loud.
+Chữ nào cũng to như nhau.
+
+Slow to grab, so the hit comes through.
+Bắt chậm, để cú đánh lọt qua.
+
+One steady floor.
+Một cái nền vững.
+
+For a bus or the master: everything moves as one.
+Cho bus hoặc master: mọi thứ chuyển động như một.
+
+Pressed flat and mixed under the real thing.
+Ép bẹt rồi trộn dưới bản thật.
+
+Choose the kick at Listen, above.
+Chọn kick ở mục Nghe theo, phía trên.
+
+Only catches what would break.
+Chỉ chặn những gì sẽ vỡ.
+
+A little push.
+Đẩy nhẹ một chút.
+
+As loud as most releases. Listen whether the drums still hit.
+To như phần lớn nhạc phát hành. Hãy nghe xem trống còn lực không.
+
+Rooms
+Phòng
+
+Makes dry sounds real.
+Làm tiếng khô nghe thật.
+
+Smooth. The classic for voices and snares.
+Mượt. Kinh điển cho giọng và snare.
+
+A concert.
+Buổi hòa nhạc.
+
+Endless. For pads and quiet parts.
+Vô tận. Cho pad và đoạn lặng.
+
+Far back and out of the way.
+Ở tít phía sau và không vướng.
+
+Quiet while something plays, blooms in the gaps.
+Lặng khi có gì đang chơi, nở ra ở khoảng trống.
+
+In time
+Khớp nhịp
+
+Plain echoes.
+Tiếng vọng thường.
+
+The one that makes a simple melody dance.
+Kiểu làm giai điệu đơn giản nhảy múa.
+
+Slow, and quiet while you sing.
+Chậm, và lặng khi bạn hát.
+
+Echoes that rot away.
+Tiếng vọng mục dần.
+
+One quick echo, for voices.
+Một tiếng vọng nhanh, cho giọng.
+
+Hardly there, but you miss it when it is gone.
+Gần như không có, nhưng tắt đi thì thấy thiếu.
+
+Rounder and louder.
+Tròn và to hơn.
+
+Bass that phones can play, with the sub left alone.
+Bass mà điện thoại phát được, phần sub để yên.
+
+Dirt
+Bẩn
+
+A broken amp, in a good way.
+Ampli hỏng, theo nghĩa tốt.
+
+Bends back on itself. Good on sines.
+Bẻ ngược vào chính nó. Hợp với sóng sin.
+
+Softens a digital sound.
+Làm mềm tiếng kỹ thuật số.
+
+Put it on the master of a lofi beat.
+Đặt lên master của một bài lofi.
+
+Barely alive.
+Chỉ còn thoi thóp.
+
+On pads and bass, against a kick on every beat.
+Trên pad và bass, đối với kick ở mỗi phách.
+
+Just enough room for the kick.
+Vừa đủ chỗ cho kick.
+
+The whole song breathes.
+Cả bài thở.
+
+Turned around.
+Đảo ngược.
+
+Fills
+Đoạn chuyển
+
+Automate Mix to switch it in.
+Tự động hóa nút Trộn để bật nó lên.
+
+Faster.
+Nhanh hơn.
+
+One bar that gets faster and faster.
+Một ô nhịp càng lúc càng nhanh.
+
+Everything slows for a bar.
+Mọi thứ chậm lại một ô nhịp.
+
+Somebody pulled the plug.
+Ai đó rút phích cắm.
+
+Cuts a pad into a rhythm.
+Chặt pad thành một nhịp.
+
+Cuts long chords into sixteenths.
+Chặt hợp âm dài thành phần mười sáu.
+
+Moves
+Chuyển động
+
+Opens and closes over four bars.
+Mở rồi đóng trong bốn ô nhịp.
+
+In time with the song.
+Khớp với bài.
+
+Opens when you play harder.
+Mở ra khi bạn chơi mạnh.
+
+Automate the cutoff to come up again.
+Tự động hóa cutoff để ngoi lên lại.
+
+Swirl
+Xoáy
+
+Jet
+Phản lực
+
+With the bass kept in the middle.
+Bass được giữ ở giữa.
+
+For the master of anything that will be played loud.
+Cho master của bất cứ thứ gì sẽ phát to.
+
+Old machines
+Máy đời cũ
+
+Clean up
+Dọn sạch
+
+Major
+Trưởng
+
+Bright and settled. Most happy songs.
+Sáng và yên. Phần lớn bài vui.
+
+Minor
+Thứ
+
+Serious, sad or cool. Most trap, EDM and lofi.
+Nghiêm, buồn hoặc ngầu. Phần lớn trap, EDM và lofi.
+
+Minor pentatonic
+Ngũ cung thứ
+
+Five notes that can hardly go wrong over a minor beat.
+Năm nốt khó mà sai được trên nhịp giọng thứ.
+
+Major pentatonic
+Ngũ cung trưởng
+
+Five friendly notes. Folk, pop, and much of Vietnam's own music.
+Năm nốt thân thiện. Dân ca, pop, và nhiều nhạc Việt Nam.
+
+Harmonic minor
+Thứ hòa âm
+
+Minor with one sharp, dramatic step.
+Giọng thứ có một bước gắt đầy kịch tính.
+
+Dorian
+Dorian
+
+Minor, but lighter. House and funk.
+Giọng thứ nhưng nhẹ hơn. House và funk.
+
+Phrygian
+Phrygian
+
+Dark, with a step that threatens. Drill and trap.
+Tối, có một bước đe dọa. Drill và trap.
+
+Lydian
+Lydian
+
+Major that floats. Film and games.
+Giọng trưởng lơ lửng. Phim và game.
+
+Mixolydian
+Mixolydian
+
+Major with a rough edge. Rock and blues.
+Giọng trưởng có cạnh nhám. Rock và blues.
+
+Blues
+Blues
+
+Five notes and a bent one.
+Năm nốt và một nốt uốn.
+
+In (Japanese)
+In (Nhật Bản)
+
+Quiet and old. Koto music.
+Lặng và cổ. Nhạc đàn koto.
+
+Whole tone
+Toàn cung
+
+A dream without a floor.
+Giấc mơ không có mặt đất.
+
+Every note
+Mọi nốt
+
+All twelve.
+Cả mười hai nốt.
+
+Sub and noise
+Sub và tiếng xì
+
+Filter 2
+Bộ lọc 2
+
+My knobs
+Nút của tôi
+
+Polish
+Đánh bóng
+
+Together
+Chung
+
+Drum
+Trống
+
+Hit
+Cú đánh
+
+Finish
+Hoàn thiện
+
+Part
+Đoạn
+
+Volume over time
+Âm lượng theo thời gian
+
+Cuts
+Chỗ cắt
+
+Touch
+Cảm giác phím
+
+Out
+Ra
+
+When
+Khi nào
+
+How fast
+Nhanh cỡ nào
+
+Bands
+Các dải
+
+Tempo
+Tốc độ
+
+Beats in a bar
+Số phách mỗi ô nhịp
+
+Color
+Màu
+
+Delete the pattern
+Xóa pattern
+
+Add a clip
+Thêm khối
+
+Cut
+Cắt
+
+Silence
+Tắt tiếng
+
+Shape the curve
+Chỉnh đường cong
+
+Copy clips
+Chép khối
+
+Erase clips
+Bỏ khối
+
+Fade
+Chuyển to nhỏ dần
+
+Move clips
+Dời khối
+
+Mute
+Tắt tiếng
+
+Solo
+Nghe riêng
+
+Height of the lane
+Chiều cao làn
+
+Delete clips
+Xóa khối
+
+Make it its own
+Tách thành bản riêng
+
+Delete the track
+Xóa kênh
+
+Switch the effect
+Bật tắt hiệu ứng
+
+Copy the effect
+Chép hiệu ứng
+
+Order of effects
+Thứ tự hiệu ứng
+
+Delete the effect
+Xóa hiệu ứng
+
+Send
+Gửi
+
+Delete the curve
+Xóa đường tự động
+
+Copy notes
+Chép nốt
+
+Draw notes
+Vẽ nốt
+
+Erase notes
+Bỏ nốt
+
+Move notes
+Dời nốt
+
+Note levels
+Độ mạnh của nốt
+
+Delete notes
+Xóa nốt
+
+Length of the pattern
+Độ dài của pattern
+
+Move
+Dời
+
+Step levels
+Độ mạnh từng ô
+
+Fill the steps
+Điền ô
+
+Copy the sound
+Chép tiếng
+
+Delete the sound
+Xóa tiếng
+
+Listen to a track
+Nghe theo một kênh
+
+Preset
+Cài đặt sẵn
+
+Load a sound
+Nạp tiếng
+
+Recording
+Thu âm
+
+Turn a knob
+Vặn nút
+
+Change the sound
+Đổi tiếng
+
+Add a recording
+Thêm bản thu
+
+Record notes
+Thu nốt
+
+Copy the pattern
+Chép pattern
+
+Add a mixer track
+Thêm kênh mixer
+
+It crashed while being opened.
+Nó bị lỗi và tắt khi đang mở.
+
+It crashed. The song is safe.
+Nó bị lỗi và tắt. Bài hát vẫn an toàn.
+
+It took too long to open.
+Mở quá lâu nên đã dừng.
+
+Made for another version of CLAP.
+Làm cho phiên bản CLAP khác.
+
+The file holds no plugins.
+Tệp này không chứa plugin nào.
+
+The file no longer holds this plugin.
+Tệp này không còn plugin đó nữa.
+
+The plugin can't run at this rate.
+Plugin này không chạy được ở tần số này.
+
+The plugin has no controls.
+Plugin này không có bảng điều khiển.
+
+The plugin makes no sound.
+Plugin này không ra tiếng.
+
+The plugin refused to start.
+Plugin này không chịu chạy.
+
+This file holds no CLAP plugin.
+Tệp này không có plugin CLAP.
+
+This file holds no VST3 plugin.
+Tệp này không có plugin VST3.
+
+This is started by the app.
+Cái này do app tự mở.
+
+This plugin is made for another system.
+Plugin này làm cho hệ điều hành khác.
+
+Drums
+Trống
+
+Bass hits
+Cú bass
+
+Loops
+Đoạn lặp
+
+Atmospheres
+Không gian
+
+Swooshes and hits
+Tiếng vút và cú đập
+
+Beeps and glitches
+Bíp và lỗi nhiễu
+
+Claps and snaps
+Clap và búng tay
+
+Mallets and bells
+Gõ và chuông
+
+Woodwinds
+Kèn gỗ
+
+Brass
+Kèn đồng
+
+Drum kits
+Bộ trống
+
+Music
+Nhạc
+
+Without
+Không có
+
+With
+Có
+
+Hear it
+Nghe thử
+
+Rest on a knob to hear what it does.
+Để chuột yên trên một nút để nghe nó làm gì.
+
+Plays a few beats this way. Your song stays as it is.
+Phát vài nhịp theo kiểu này. Bài của bạn vẫn giữ nguyên.
+
+Linked. That knob turns it now.
+Đã nối. Nút đó giờ vặn cái này.
+
+Now turn a knob on your keyboard.
+Giờ vặn một nút trên đàn của bạn.
+
+None yet. Plug one in and it plays the chosen sound right away.
+Chưa có. Cắm đàn vào là chơi được ngay tiếng đang chọn.
+
+Unlink from the keyboard
+Bỏ nối với đàn
+
+Link to a knob of the keyboard
+Nối với một nút trên đàn
+
+Good to start with
+Nên thử trước
+
+Nothing by that name.
+Không có gì tên như vậy.
+
+Consoles
+Bàn mix
+
+Utility
+Tiện ích
+
+Ambience
+Không gian
+
+XYZ Filters
+Bộ lọc XYZ
+
+Unclassified
+Chưa xếp loại
+
+Subtlety
+Tinh tế
+
+Saturation
+Bão hòa
+
+Amp Sims
+Giả ampli
+
+Tone Color
+Màu tiếng
+
+Clipping
+Cắt đỉnh
+
+Lo-Fi
+Lo-fi
+
+Take the sound card for this app alone
+Dành riêng card âm thanh cho app này
+
+The shortest delay, but other programs fall silent while the app is open.
+Trễ ít nhất, nhưng các chương trình khác sẽ im tiếng khi app đang mở.
+
+Link a knob
+Nối nút trên đàn
+
+The sound stopped. Trying to get it back.
+Mất tiếng rồi. Đang thử nối lại.
+
+The sound is back.
+Đã có tiếng lại.

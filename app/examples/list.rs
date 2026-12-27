@@ -1,0 +1,1 @@
+fn main() { for k in dsp::kinds() { println!("{}: {}", k.id, k.params.iter().map(|p| format!("{}{}", p.id, match p.unit { dsp::Unit::Pick(a) => format!("{{{}}}", a.join(",")), dsp::Unit::Switch => "?".into(), _ => format!("[{}..{}={}]", p.min, p.max, p.def) })).collect::<Vec<_>>().join(" ")); } }

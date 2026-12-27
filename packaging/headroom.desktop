@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Headroom
+GenericName=Music studio
+GenericName[vi]=Phòng làm nhạc
+Comment=Make music with patterns, a piano roll, a playlist and a mixer
+Comment[vi]=Làm nhạc với pattern, piano roll, playlist và mixer
+Exec=headroom %F
+Icon=headroom
+Terminal=false
+Categories=AudioVideo;Audio;Midi;Sequencer;
+MimeType=application/x-headroom;
+StartupWMClass=headroom

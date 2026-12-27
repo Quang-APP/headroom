@@ -1,0 +1,33 @@
+[package]
+name = "headroom"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Headroom: a music studio for making songs"
+default-run = "headroom"
+
+[lib]
+name = "headroom"
+path = "src/lib.rs"
+
+[dependencies]
+desk.workspace = true
+dsp.workspace = true
+song.workspace = true
+engine.workspace = true
+rack.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+egui = { version = "0.38", default-features = false }
+eframe = { version = "0.38", default-features = false, features = ["glow", "wayland", "x11"] }
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
+glam = { version = "0.30", features = ["bytemuck"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[build-dependencies]
+winresource = "0.1"
+
+[lints.cargo]
+unused_workspace_dependencies = "allow"

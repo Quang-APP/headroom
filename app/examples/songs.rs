@@ -1,0 +1,108 @@
+//! Writes the example songs: `cargo run --example songs <folder>`. Every note of them is in here.
+use headroom::presets;
+use song::*;
+use theory::Key;
+
+struct B { s: Song, lane: u16 }
+type Bits<'a> = &'a [(&'a str, f32)];
+fn dev(kind: &str, preset: &str, knobs: Bits) -> Device { let mut d = Device::new(kind); if !preset.is_empty() { presets::named(kind, preset).unwrap_or_else(|| panic!("no preset {preset}")).put(&mut d); } d.with(knobs) }
+fn set(file: &str, knobs: Bits) -> Device { let mut d = Device::new("keys").with(knobs); d.sound = format!("@/Instruments/{file}.sfz"); d }
+fn hit(file: &str, knobs: Bits) -> Device { let mut d = Device::new("sampler").with(knobs); d.sound = format!("@/{file}.flac"); d }
+fn key(s: &str) -> u8 { let b = s.as_bytes(); let k = match b[0] { b'C' => 0, b'D' => 2, b'E' => 4, b'F' => 5, b'G' => 7, b'A' => 9, b'B' => 11, _ => panic!("{s}") }; let (a, r) = match b[1] { b'#' => (1, &s[2..]), b'b' => (-1, &s[2..]), _ => (0, &s[1..]) }; ((r.parse::<i32>().unwrap() + 1) * 12 + k + a) as u8 }
+impl B {
+    fn new(name: &str, tempo: f32, root: u8, scale: u8, swing: f32) -> B { let mut s = Song::new(); s.name = name.into(); s.tempo = tempo; s.key = Key { root, scale }; s.swing = swing; s.patterns.clear(); s.clips = Default::default(); s.lanes.clear(); B { s, lane: 0 } }
+    fn ch(&mut self, name: &str, d: Device, db: f32, pan: f32) -> Id { let id = self.s.add_channel(name, d); let t = self.s.channel(id).unwrap().track; let x = self.s.track_mut(t).unwrap(); x.vol = dsp::util::gain(db); x.pan = pan; id }
+    fn tr(&self, ch: Id) -> Id { self.s.channel(ch).unwrap().track }
+    /// Puts an effect on the track of a sound, or on a track itself.
+    fn fx(&mut self, on: Id, d: Device, wet: f32) -> Id { let t = self.s.channel(on).map_or(on, |c| c.track); let id = self.s.add_effect(t, d).unwrap(); self.s.slot_mut(id).unwrap().wet = wet; id }
+    fn bus(&mut self, name: &str, from: &[Id], db: f32) -> Id { let b = self.s.add_track(name); self.s.track_mut(b).unwrap().vol = dsp::util::gain(db); for c in from { let t = self.tr(*c); assert!(self.s.route(t, b)); } b }
+    fn send(&mut self, ch: Id, to: Id, db: f32) { let t = self.tr(ch); assert!(self.s.send(t, to, dsp::util::gain(db))); }
+    fn pat(&mut self, name: &str) -> Id { self.s.add_pattern(name) }
+    /// `x` a hit, `X` a hard one, `o` a soft one, `.` nothing. One sign is a sixteenth.
+    fn steps(&mut self, p: Id, ch: Id, t: &str) { let k = self.s.channel(ch).unwrap().key; let v = t.chars().filter(|c| !c.is_whitespace()).enumerate().filter_map(|(i, c)| { let vel = match c { 'X' => 0.95, 'x' => 0.78, 'o' => 0.45, ',' => 0.28, _ => return None }; Some(Note::new(i as i64 * STEP, STEP, k, vel)) }); self.s.notes_mut(p, ch).unwrap().extend(v); self.s.sort_notes(p, ch); self.long(p, t.chars().filter(|c| !c.is_whitespace()).count() as i64 * STEP); }
+    /// `E4/4` is an E for four sixteenths, `C4+E4/8` a chord, `-/2` a rest, `!70` at the end says how hard, `~` ties a slide to it.
+    fn notes(&mut self, p: Id, ch: Id, vel: f32, t: &str) { let mut at = 0i64; for w in t.split_whitespace() { if w == "|" { continue; } let (w, v) = w.split_once('!').map_or((w, vel), |(a, b)| (a, b.parse::<f32>().unwrap() / 100.0)); let (n, l) = w.split_once('/').unwrap_or_else(|| panic!("{w}")); let l = (l.parse::<f32>().unwrap() * STEP as f32) as i64; if n != "-" { for k in n.split('+') { let slide = k.starts_with('~'); let mut x = Note::new(at, l, key(k.trim_start_matches('~')), v); x.slide = slide; self.s.notes_mut(p, ch).unwrap().push(x); } } at += l; } self.s.sort_notes(p, ch); self.long(p, at); }
+    /// A pattern is as long as what was written into it, in whole bars.
+    fn long(&mut self, p: Id, ticks: i64) { let bar = self.s.bar(); let p = self.s.pattern_mut(p).unwrap(); p.fixed = p.fixed.max((ticks + bar - 1) / bar * bar); }
+    fn strum(&mut self, p: Id, ch: Id, gap: i64) { edit::strum(self.s.notes_mut(p, ch).unwrap(), gap); }
+    fn next(&mut self, name: &str) -> u16 { while self.s.lanes.len() <= self.lane as usize { self.s.lanes.push(std::sync::Arc::new(Lane { high: 1.0, ..Default::default() })); } std::sync::Arc::make_mut(&mut self.s.lanes[self.lane as usize]).name = name.into(); self.lane += 1; self.lane - 1 }
+    /// Puts something into a lane from one bar to another, again and again. Bars count from 1.
+    fn lay(&mut self, lane: u16, what: What, spans: &[(i64, i64)]) { let bar = self.s.bar(); let len = self.s.what_len(what); for (a, b) in spans { let mut t = (a - 1) * bar; let end = b * bar; while t < end { let id = self.s.add_clip(what, lane, t); let c = self.s.clip_mut(id).unwrap(); c.len = len.min(end - t); t += len; } } }
+    fn mark(&mut self, bar: i64, name: &str) { let t = (bar - 1) * self.s.bar(); self.s.marks.push(Mark { t, name: name.into() }); }
+    fn curve(&mut self, name: &str, aim: Aim, pts: &[(f32, f32, f32)]) -> Id { let bar = self.s.bar(); let id = self.s.add_curve(name, aim, 0.5, bar); self.s.curve_mut(id).unwrap().points = pts.iter().map(|(b, v, k)| Point { t: (b * bar as f32) as i64, v: *v, bend: *k }).collect(); id }
+    fn human(&mut self, ch: Id, k: f32) { self.s.channel_mut(ch).unwrap().human = k; }
+    fn master(&mut self, push: f32) { self.fx(MASTER, dev("eq", "", &[("on1", 1.0), ("hz1", 28.0), ("on7", 1.0), ("hz7", 11000.0), ("gain7", 1.2)]), 1.0); self.fx(MASTER, dev("comp", "Glue", &[]), 1.0); self.fx(MASTER, dev("limiter", "Safe", &[("gain", push)]), 1.0); }
+}
+
+/// Slow, dusty, warm.
+fn rain() -> Song {
+    let mut b = B::new("Rain on the balcony", 78.0, 9, 1, 0.42);
+    let kick = b.ch("Kick", dev("drums", "Lofi kick", &[]), -2.0, 0.0); let sn = b.ch("Snare", dev("drums", "Lofi snare", &[]), -1.5, 0.0); let hat = b.ch("Hat", dev("drums", "Soft hat", &[]), -1.0, 0.15); let rim = b.ch("Rim", dev("drums", "Rim", &[]), -7.0, -0.35); let bass = b.ch("Bass", set("Strings/Double bass, plucked", &[("room", 0.0), ("tone", -0.2)]), -6.5, 0.0); let piano = b.ch("Piano", set("Keys/Upright piano", &[("tone", 0.0), ("vshift", -8.0), ("wide", 0.6), ("room", 0.1)]), -4.0, -0.08); let rhodes = b.ch("Soft keys", dev("fm", "Electric piano", &[("bright", 0.8)]), -10.0, 0.2); let vibes = b.ch("Vibraphone", set("Mallets and bells/Vibraphone", &[("room", 0.2)]), -3.0, 0.25); let rain = b.ch("Vinyl", hit("Effects/Atmospheres/Vinyl hiss", &[("mode", 2.0), ("a", 0.6), ("r", 1.0)]), -20.0, 0.0);
+    for c in [hat, sn, rim, kick, piano] { b.human(c, 0.35); }
+    let drums = b.bus("Drums", &[kick, sn, hat, rim], 0.0); b.fx(drums, dev("comp", "Glue", &[]), 1.0); b.fx(drums, dev("tape", "A touch of tape", &[]), 1.0);
+    let room = b.s.add_track("Room"); b.fx(room, dev("reverb", "Hall", &[("mix", 1.0), ("damp", 3800.0)]), 1.0); for (c, d) in [(piano, -14.0), (vibes, -9.0), (sn, -18.0), (rhodes, -13.0)] { b.send(c, room, d); }
+    b.fx(piano, dev("eq", "", &[("on1", 1.0), ("hz1", 110.0), ("on3", 1.0), ("hz3", 300.0), ("gain3", -5.0), ("on6", 1.0), ("hz6", 2600.0), ("gain6", 4.0), ("q6", 0.6)]), 1.0); b.fx(piano, dev("tape", "Lofi", &[("crack", 0.0), ("hiss", 0.05)]), 1.0); b.fx(vibes, dev("delay", "Dotted", &[("mix", 0.22)]), 1.0); b.fx(bass, dev("comp", "Bass", &[]), 1.0);
+    let chords = b.pat("Chords A"); b.notes(chords, piano, 0.52, "A3+C4+E4+G4/7 -/1 E4+G4/3!38 -/5 | G3+B3+D4+E4/7 -/3 D4/2!40 E4/2!36 -/2 | F3+A3+C4+E4/7 -/1 C4+E4/3!38 -/5 | G3+B3+D4+E4/10 -/6"); b.strum(chords, piano, 26);
+    b.notes(chords, rhodes, 0.4, "A3+E4/16 G3+D4/16 A3+E4/16 G3+E4/16"); b.notes(chords, bass, 0.72, "F2/6 -/2 F2/2 C2/2 F2/4 | E2/6 -/2 E2/2 G2/2 B1/4 | D2/6 -/2 D2/2 A2/2 D2/4 | C2/6 -/2 C2/2 E2/2 G2/4");
+    let two = b.pat("Chords B"); b.notes(two, piano, 0.55, "A3+C4+E4+G4/7 -/1 E4+G4/3!38 -/5 | G#3+B3+D4+E4/7 -/3 E4/2!40 G#4/2!36 -/2 | G3+B3+C4+E4/7 -/1 C4+E4/3!40 -/5 | G3+Bb3+D4+F4/7 -/1 E3+Bb3+C4+E4/6 -/2"); b.strum(two, piano, 26);
+    b.notes(two, rhodes, 0.4, "A3+E4/16 G#3+D4/16 G3+E4/16 Bb3+D4/8 Bb3+E4/8"); b.notes(two, bass, 0.74, "F2/6 -/2 F2/2 C2/2 F2/4 | E2/6 -/2 E2/2 B2/2 E2/4 | A1/6 -/2 A1/2 E2/2 A2/4 | G1/6 -/2 C2/6 -/2");
+    let beat = b.pat("Beat"); b.steps(beat, kick, "X..o..x...x.....X.....x..xo....."); b.steps(beat, sn, "....X.......X..,....X..,....X..."); b.steps(beat, hat, "x.o.x.o.x.o.x.oox.o.x.o.x.oox.o."); b.steps(beat, rim, "..........,...............,...o.");
+    let light = b.pat("Beat, light"); b.steps(light, hat, "x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.oo"); b.steps(light, rim, "....x.......x.......x.......x...");
+    let mel = b.pat("Melody"); b.notes(mel, vibes, 0.6, "-/4 E5/3 D5/1!45 C5/4 A4/4 | B4/6 D5/2 G4/8 | -/4 C5/3 D5/1!45 E5/4 G5/4 | E5/6 D5/2 B4/8 | -/4 E5/3 G5/1!45 A5/4 G5/4 | E5/3 D5/3 B4/2 G#4/8 | -/2 A4/2 C5/2 E5/2 B5/4 A5/4 | G5/6 F5/2 E5/8");
+    let end = b.pat("Ending"); b.notes(end, piano, 0.45, "A3+C4+E4+G4/16 | G3+B3+C4+E4+B4/32"); b.strum(end, piano, 60); b.notes(end, bass, 0.55, "F2/16 A1/32");
+    let dust = b.pat("Vinyl"); b.notes(dust, rain, 0.8, "C5/128");
+    let l = b.next("Beat"); b.lay(l, What::Pattern(light), &[(1, 4), (29, 32)]); b.lay(l, What::Pattern(beat), &[(5, 28)]); let l = b.next("Chords"); b.lay(l, What::Pattern(chords), &[(1, 8), (13, 16), (21, 24), (29, 32)]); b.lay(l, What::Pattern(two), &[(9, 12), (17, 20), (25, 28)]); b.lay(l, What::Pattern(end), &[(33, 35)]); let l = b.next("Melody"); b.lay(l, What::Pattern(mel), &[(9, 16), (21, 28)]); let l = b.next("Vinyl"); b.lay(l, What::Pattern(dust), &[(1, 35)]);
+    for (n, t) in [(1, "Start"), (5, "Beat"), (9, "Melody"), (17, "Rest"), (21, "Melody again"), (29, "Way out")] { b.mark(n, t); }
+    b.s.notes = "A slow lofi beat. Look at the swing at the top of the rack, at the small bus for the drums, and at the tape on the piano.".into(); b.master(5.5); b.s
+}
+
+/// Dan tranh over a trap beat.
+fn lanterns() -> Song {
+    let mut b = B::new("Lantern street", 140.0, 2, 3, 0.0);
+    let kick = b.ch("Kick", dev("drums", "Trap kick", &[]), -3.5, 0.0); let sn = b.ch("Clap", dev("drums", "Clap", &[]), -1.5, 0.0); let snap = b.ch("Snap", hit("Drums/Claps and snaps/Snap 1", &[]), -9.0, 0.1); let hat = b.ch("Hat", dev("drums", "Sharp hat", &[]), -3.0, 0.12); let open = b.ch("Open hat", dev("drums", "Open hat", &[]), -8.0, -0.15); let bass = b.ch("808", dev("bass", "Slide 808", &[]), -7.5, 0.0); let tranh = b.ch("Dan tranh", set("Plucked/Dan tranh", &[("room", 0.15), ("rel", 1.6)]), 2.0, -0.1); let vib = b.ch("Dan tranh 2", set("Plucked/Dan tranh, vibrato", &[("room", 0.2), ("rel", 1.6)]), -2.0, 0.3); let flute = b.ch("Flute", set("Woodwinds/Flute", &[("att", 0.03), ("room", 0.25)]), -3.0, 0.15); let pad = b.ch("Pad", dev("wave", "Warm pad", &[]), -6.0, 0.0); let low = b.ch("Cellos", set("Strings/Cellos", &[("att", 0.15)]), -12.0, -0.2); let boom = b.ch("Boom", dev("drums", "Boom", &[]), -5.0, 0.0); let bell = b.ch("Bells", dev("fm", "Crystal", &[]), -9.0, -0.3);
+    b.human(tranh, 0.3); b.human(vib, 0.3);
+    let hall = b.s.add_track("Hall"); b.fx(hall, dev("reverb", "Hall", &[("mix", 1.0), ("duck", 0.4)]), 1.0); for (c, d) in [(tranh, -11.0), (vib, -9.0), (flute, -9.0), (sn, -17.0), (snap, -14.0), (low, -14.0), (bell, -9.0)] { b.send(c, hall, d); }
+    let echo = b.s.add_track("Echo"); b.fx(echo, dev("delay", "Dotted", &[("mix", 1.0), ("duck", 0.5)]), 1.0); for (c, d) in [(tranh, -13.0), (flute, -14.0), (vib, -12.0)] { b.send(c, echo, d); }
+    b.fx(tranh, dev("eq", "", &[("on1", 1.0), ("hz1", 130.0), ("on6", 1.0), ("hz6", 3600.0), ("gain6", 1.5)]), 1.0); b.fx(tranh, dev("comp", "Gentle", &[]), 1.0); let p = b.fx(pad, dev("comp", "Duck under the kick", &[]), 1.0); let kt = b.tr(kick); b.s.slot_mut(p).unwrap().side = Some(kt); let p = b.fx(bass, dev("comp", "Duck under the kick", &[("rel", 0.08), ("ratio", 4.0)]), 1.0); b.s.slot_mut(p).unwrap().side = Some(kt);
+    // D major pentatonic: D E F# A B. Chords: Bm, G, D, A.
+    let a = b.pat("Tranh A"); b.notes(a, tranh, 0.66, "-/2 F#4/2 A4/2 B4/4 A4/2 F#4/2 E4/2 | D4/6 E4/2!50 F#4/8 | -/2 A4/2 B4/2 D5/4 B4/2 A4/2 F#4/2 | E4/6 F#4/2!50 E4/8 | -/2 F#4/2 A4/2 B4/4 D5/2 E5/2 D5/2 | B4/6 A4/2!50 F#4/8 | -/2 A4/2 F#4/2 E4/4 D4/2 E4/2 F#4/2 | A3/4 D4/4 E4/8");
+    let c = b.pat("Tranh B"); b.notes(c, tranh, 0.74, "B4/3 D5/3 B4/2 A4/2 F#4/2 A4/4 | B4/3 A4/3 F#4/2 E4/8 | F#4/3 A4/3 D5/2 E5/2 D5/2 B4/4 | A4/6 B4/2!55 A4/8 | B4/3 D5/3 E5/2 F#5/2 E5/2 D5/4 | E5/3 D5/3 B4/2 A4/8 | F#4/3 A4/3 B4/2 A4/2 F#4/2 E4/4 | D4/16"); b.notes(c, vib, 0.6, "D4+F#4/16 -/16 A3+D4/16 -/12 A4/1!40 B4/1!45 D5/1!50 E5/1!55 | D4+B4/16 -/16 A3+F#4/16 -/16");
+    let ch = b.pat("Chords"); b.notes(ch, pad, 0.6, "B2+F#3+B3+D4/32 G2+D3+B3+D4/32 D3+A3+D4+F#4/32 A2+E3+A3+C#4/32"); b.notes(ch, low, 0.5, "B2/32 G2/32 D3/32 A2/32");
+    let sub = b.pat("808"); b.notes(sub, bass, 0.85, "B1/10 -/4 B1/2 | -/6 B1/4 F#1/4 A1/2 | G1/10 -/4 G1/2 | -/6 G1/4 A1/6 | D2/10 -/4 D2/2 | -/6 D2/4 C#2/4 B1/2 | A1/10 -/4 A1/2 | -/6 A1/4 ~E1/6");
+    let beat = b.pat("Beat"); b.steps(beat, kick, "X.........x.....  ......x......... X.........x...x.  ......X........."); b.steps(beat, sn, "........X.......  ........X....... ........X.......  ........X.....o."); b.steps(beat, hat, "x.x.x.x.x.x.xxx.  x.x.x.x.x.x.x.x. x.x.x.xxx.x.x.x.  x.x.x.x.xxxxxoxo"); b.steps(beat, open, "................ ..............x. ................ ................");
+    let roll = b.pat("Hat rolls"); { let n = b.s.notes_mut(roll, hat).unwrap(); for i in 0..12 { n.push(Note::new(4 * STEP + i * STEP / 3, STEP / 3, 60, 0.35 + i as f32 * 0.04)); } for i in 0..8 { n.push(Note::new(24 * STEP + i * STEP / 2, STEP / 2, 60, 0.75 - i as f32 * 0.05)); } } b.s.pattern_mut(roll).unwrap().fixed = b.s.bar() * 2;
+    let soft = b.pat("Snaps"); b.steps(soft, snap, "........x.......  ........x......."); b.steps(soft, hat, "....o.......o...  ....o.......o.o.");
+    let fl = b.pat("Flute"); b.notes(fl, flute, 0.6, "-/8 F#5/8 | E5/4 D5/12 | -/8 B4/8 | D5/16 | -/8 F#5/8 | A5/4 F#5/12 | -/4 E5/4 F#5/4 E5/4 | C#5/16"); b.notes(fl, bell, 0.5, "F#6/8 B5/8 -/16 D6/8 B5/8 -/16 A6/8 F#6/8 -/16 E6/8 C#6/8 -/16");
+    let hits = b.pat("Boom"); b.steps(hits, boom, "X..............."); let end = b.pat("Ending"); b.notes(end, tranh, 0.6, "-/2 F#4/2 A4/2 B4/4 A4/2 F#4/2 E4/2 | D4+A4+D5+F#5/32"); b.strum(end, tranh, 70); b.notes(end, pad, 0.5, "D3+A3+D4+F#4/32"); b.notes(end, bass, 0.7, "-/16 D2/16");
+    let l = b.next("Beat"); b.lay(l, What::Pattern(soft), &[(9, 16), (41, 48)]); b.lay(l, What::Pattern(beat), &[(17, 40), (49, 64)]); let l = b.next("808"); b.lay(l, What::Pattern(sub), &[(17, 40), (49, 64)]); let l = b.next("Tranh"); b.lay(l, What::Pattern(a), &[(1, 24), (41, 48)]); b.lay(l, What::Pattern(c), &[(25, 40), (49, 64)]); b.lay(l, What::Pattern(end), &[(65, 67)]); let l = b.next("Chords"); b.lay(l, What::Pattern(ch), &[(9, 64)]); let l = b.next("Flute"); b.lay(l, What::Pattern(fl), &[(33, 48), (57, 64)]); let l = b.next("Rolls and booms"); b.lay(l, What::Pattern(roll), &[(23, 24), (31, 32), (39, 40), (55, 56), (63, 64)]); b.lay(l, What::Pattern(hits), &[(17, 17), (25, 25), (41, 41), (49, 49), (65, 65)]);
+    for (n, t) in [(1, "Alone"), (9, "Snaps"), (17, "Beat"), (25, "Chorus"), (41, "Quiet"), (49, "Chorus"), (65, "End")] { b.mark(n, t); }
+    b.s.notes = "The dan tranh plays only five notes: D, E, F#, A and B. Try writing your own melody with the key lock on.".into(); b.master(4.0); b.s
+}
+
+/// House with a pumping pad and a build-up.
+fn river() -> Song {
+    let mut b = B::new("Neon river", 124.0, 5, 1, 0.08);
+    let kick = b.ch("Kick", dev("drums", "House kick", &[]), -4.0, 0.0); let clap = b.ch("Clap", dev("drums", "Clap", &[]), -3.0, 0.0); let hat = b.ch("Hat", dev("drums", "Closed hat", &[]), -5.0, 0.1); let open = b.ch("Open hat", dev("drums", "Open hat", &[]), -5.0, -0.1); let shake = b.ch("Shaker", dev("drums", "Shaker", &[]), -9.0, 0.35); let roll = b.ch("Snare roll", dev("drums", "Snare", &[]), -8.0, 0.0); let bass = b.ch("Bass", dev("bass", "Deep house bass", &[]), -8.0, 0.0); let saw = b.ch("Super saw", dev("wave", "Super lead", &[("e1_a", 0.01), ("f_cut", 5200.0), ("fx_echo", 0.0), ("fx_room", 0.1)]), -3.0, 0.0); let pluck = b.ch("Pluck", dev("wave", "Bright pluck", &[]), -1.0, 0.15); let lead = b.ch("Lead", dev("wave", "Soft lead", &[]), -3.5, 0.0); let piano = b.ch("Piano", set("Keys/Grand piano", &[("room", 0.12), ("tone", 0.15)]), 0.0, 0.0); let rise = b.ch("Rise", dev("wave", "Rise", &[]), -10.0, 0.0); let crash = b.ch("Crash", dev("drums", "Crash", &[]), -8.0, 0.0); let boom = b.ch("Boom", dev("drums", "Boom", &[]), -7.0, 0.0);
+    let music = b.bus("Music", &[saw, pluck, piano], 0.0); b.fx(music, dev("eq", "", &[("on1", 1.0), ("hz1", 140.0)]), 1.0); let sweep = b.fx(music, dev("filter", "", &[("type", 0.0), ("cut", 18000.0), ("res", 0.15), ("depth", 0.0)]), 1.0); b.fx(music, dev("pump", "House", &[]), 1.0); b.fx(bass, dev("pump", "House", &[("depth", 0.9)]), 1.0); b.fx(bass, dev("dist", "Loud bass", &[]), 1.0);
+    let hall = b.s.add_track("Hall"); b.fx(hall, dev("reverb", "Studio plate", &[("mix", 1.0), ("decay", 2.4)]), 1.0); b.fx(hall, dev("pump", "Gentle", &[("depth", 0.6)]), 1.0); for (c, d) in [(clap, -13.0), (pluck, -10.0), (lead, -8.0), (piano, -12.0), (roll, -14.0)] { b.send(c, hall, d); } let echo = b.fx(lead, dev("delay", "Dotted", &[("mix", 0.25)]), 1.0); let _ = echo;
+    // Fm9, Dbmaj7, Ab, Eb.
+    let ch = b.pat("Chords"); let v = "F3+Ab3+C4+Eb4+G4/14 -/2 | Db3+F3+Ab3+C4+F4/14 -/2 | Ab3+C4+Eb4+G4/14 -/2 | Eb3+G3+Bb3+F4/14 -/2"; b.notes(ch, saw, 0.7, v);
+    let pn = b.pat("Piano"); b.notes(pn, piano, 0.62, "F3+Ab3+C4+Eb4/3 -/3 F3+Ab3+C4+Eb4/2 -/2 Ab3+C4+G4/4!55 -/2 | F3+Ab3+C4/3 -/3 F3+Ab3+C4/2 -/2 Ab3+C4+F4/4!55 -/2 | Eb3+Ab3+C4/3 -/3 Eb3+Ab3+C4/2 -/2 C4+Eb4+G4/4!55 -/2 | Eb3+G3+Bb3/3 -/3 Eb3+G3+Bb3/2 -/2 Bb3+Eb4+F4/4!55 -/2"); b.notes(pn, piano, 0.5, "F2/16 Db2/16 Ab2/16 Eb2/16");
+    let bs = b.pat("Bass"); b.notes(bs, bass, 0.8, "-/2 F1/2 -/2 F1/2 -/2 F1/2 -/2 F1/1 C2/1 | -/2 Db2/2 -/2 Db2/2 -/2 Db2/2 -/2 Db2/1 Ab1/1 | -/2 Ab1/2 -/2 Ab1/2 -/2 Ab1/2 -/2 Ab1/1 C2/1 | -/2 Eb1/2 -/2 Eb1/2 -/2 Eb1/2 -/2 G1/1 Bb1/1");
+    let pl = b.pat("Pluck"); b.notes(pl, pluck, 0.62, "C5/1 -/1 Ab4/1 F4/1 -/1 C5/1 -/1 Eb5/1 -/1 C5/1 Ab4/1 -/1 G4/1 -/1 Ab4/1 -/1 | C5/1 -/1 Ab4/1 F4/1 -/1 C5/1 -/1 F5/1 -/1 C5/1 Ab4/1 -/1 F4/1 -/1 Ab4/1 -/1 | C5/1 -/1 Ab4/1 Eb4/1 -/1 C5/1 -/1 Eb5/1 -/1 C5/1 G4/1 -/1 Ab4/1 -/1 C5/1 -/1 | Bb4/1 -/1 G4/1 Eb4/1 -/1 Bb4/1 -/1 F5/1 -/1 Eb5/1 Bb4/1 -/1 G4/1 -/1 F4/1 -/1");
+    let ld = b.pat("Lead"); b.notes(ld, lead, 0.75, "C5/6 Eb5/2 C5/4 Bb4/4 | Ab4/6 Bb4/2 C5/8 | Eb5/6 F5/2 Eb5/4 C5/4 | Bb4/12 G4/4 | C5/6 Eb5/2 F5/4 G5/4 | F5/6 Eb5/2 C5/8 | Eb5/4 C5/4 Bb4/4 Ab4/4 | G4/8 Bb4/8");
+    let beat = b.pat("Beat"); b.steps(beat, kick, "X...X...X...X...X...X...X...X..."); b.steps(beat, clap, "....X.......X.......X.......X..."); b.steps(beat, open, "..x...x...x...x...x...x...x...x."); b.steps(beat, hat, "x.,.x.,.x.,.x.,.x.,.x.,.x.,.x.,x"); b.steps(beat, shake, "oxoxoxoxoxoxoxoxoxoxoxoxoxoxoxox");
+    let half = b.pat("Kick and hats"); b.steps(half, kick, "X...X...X...X..."); b.steps(half, hat, "..x...x...x...x."); let tops = b.pat("Tops"); b.steps(tops, hat, "..x...x...x...x."); b.steps(tops, clap, "....x.......x...");
+    let up = b.pat("Build-up"); { let bar = b.s.bar(); let n = b.s.notes_mut(up, roll).unwrap(); let mut t = 0; while t < bar * 4 { let step = if t < bar * 2 { STEP * 4 } else if t < bar * 3 { STEP * 2 } else if t < bar * 4 - STEP * 8 { STEP } else { STEP / 2 }; n.push(Note::new(t, step, 60, 0.35 + 0.55 * t as f32 / (bar * 4) as f32)); t += step; } } b.notes(up, rise, 0.8, "C4/64");
+    let hits = b.pat("Crash"); b.steps(hits, crash, "X..............."); b.steps(hits, boom, "x...............");
+    let end = b.pat("Ending"); b.notes(end, piano, 0.55, "F2+C3+F3+Ab3+C4+Eb4+G4/32"); b.strum(end, piano, 50);
+    let open_ = b.curve("Music filter", Aim::Knob(sweep, dev("filter", "", &[]).knob("cut").unwrap() as u32), &[(0.0, 0.42, 0.0), (7.9, 0.86, 0.35), (8.0, 1.0, 2.0)]);
+    let l = b.next("Beat"); b.lay(l, What::Pattern(half), &[(1, 8)]); b.lay(l, What::Pattern(beat), &[(9, 24), (41, 56)]); b.lay(l, What::Pattern(tops), &[(33, 36)]); b.lay(l, What::Pattern(half), &[(57, 60)]); let l = b.next("Bass"); b.lay(l, What::Pattern(bs), &[(9, 24), (41, 56)]); let l = b.next("Chords"); b.lay(l, What::Pattern(ch), &[(17, 24), (33, 56)]); let l = b.next("Pluck"); b.lay(l, What::Pattern(pl), &[(1, 24), (33, 56)]); let l = b.next("Piano"); b.lay(l, What::Pattern(pn), &[(25, 40), (49, 60)]); b.lay(l, What::Pattern(end), &[(61, 62)]); let l = b.next("Lead"); b.lay(l, What::Pattern(ld), &[(25, 32), (41, 56)]); let l = b.next("Build-up"); b.lay(l, What::Pattern(up), &[(37, 40)]); b.lay(l, What::Pattern(hits), &[(9, 9), (17, 17), (41, 41), (49, 49), (57, 57)]); let l = b.next("Filter"); b.lay(l, What::Curve(open_), &[(1, 8), (33, 40)]);
+    for (n, t) in [(1, "Start"), (9, "Groove"), (17, "Groove, full"), (25, "Quiet"), (33, "Build-up"), (41, "Drop"), (57, "Way out")] { b.mark(n, t); }
+    b.s.notes = "The pump on the music bus makes room for the kick. The curve in the last lane opens a filter before the drop.".into(); b.master(5.0); b.s
+}
+
+fn main() {
+    let d = std::path::PathBuf::from(std::env::args().nth(1).expect("a folder")); std::fs::create_dir_all(&d).unwrap();
+    for (i, mut s) in [rain(), lanterns(), river()].into_iter().enumerate() { let was = (s.clips.len(), s.tracks.len(), s.channels.len()); s.mend(); assert!(was == (s.clips.len(), s.tracks.len(), s.channels.len()), "mend took something away"); let p = d.join(format!("{} {}.headroom", i + 1, s.name)); std::fs::write(&p, s.write()).unwrap(); println!("{}: {} bars, {:.0} s", p.display(), s.len() / s.bar(), s.len() as f32 / PPQ as f32 * 60.0 / s.tempo); }
+}

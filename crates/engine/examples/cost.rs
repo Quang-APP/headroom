@@ -1,0 +1,7 @@
+//! What every device costs while it is busy, as a part of real time on one core.
+fn main() {
+    let sr = 48000.0; let secs = 4; for k in dsp::kinds() { let d = song::Device::new(k.id); let Some(mut dev) = dsp::make(k.id, sr, &d.v) else { continue }; if k.id == "keys" || k.id == "sampler" || k.id == "slicer" { continue; } let n = 128; let mut rng = 1u32; let mut spent = 0.0f64; let mut worst = 0.0f64; let blocks = 48000 * secs / n;
+        for b in 0..blocks { let mut l = vec![0.0f32; n]; let mut r = vec![0.0f32; n]; let mut ev = vec![]; if k.class == dsp::Class::Instrument { if b % 94 == 0 { for (i, key) in [48u8, 55, 60, 64].iter().enumerate() { ev.push(dsp::Event { at: 0, ev: dsp::Ev::On { id: (b * 8 + i + 1) as u32, key: *key, vel: 0.8, pan: 0.0, fine: 0.0 } }); } } if b % 94 == 80 { for i in 0..4 { ev.push(dsp::Event { at: 0, ev: dsp::Ev::Off { id: ((b - 80) * 8 + i + 1) as u32 } }); } } } else { for i in 0..n { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; l[i] = (rng as f32 / u32::MAX as f32 - 0.5) * 0.3; r[i] = l[i] * 0.8; } }
+            let t = std::time::Instant::now(); dev.run(&dsp::Ctx { sr, tempo: 120.0, beat: (b * n) as f64 / 24000.0, playing: true, events: &ev, side: None }, &mut l, &mut r); let e = t.elapsed().as_secs_f64(); spent += e; worst = worst.max(e); }
+        println!("{:9} {:5.2}%  worst block {:4.0} us of {:.0}", k.id, spent / secs as f64 * 100.0, worst * 1e6, n as f64 / sr as f64 * 1e6); }
+}
