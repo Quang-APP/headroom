@@ -1,0 +1,47 @@
+name: Headroom audio fix preview
+
+on:
+  push:
+    branches: [fix/nearby-note-audio]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Rust
+        run: rustup update stable
+      - name: Install Linux build prerequisites
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libxkbcommon-dev libwayland-dev libgl1-mesa-dev
+      - name: Test audio and sequencing
+        run: cargo test --locked -p dsp -p song -p engine --lib --tests
+      - name: Build release
+        run: cargo build --locked --release -p headroom
+      - name: Package Linux preview
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mkdir -p preview
+          target/release/headroom --version
+          tar -czf preview/headroom-audio-fix-linux-x86_64.tar.gz -C target/release headroom -C "${{ github.workspace }}" LICENSE LICENSES.md README.md
+      - name: Package Windows preview
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path preview
+          Copy-Item target/release/headroom.exe, LICENSE, LICENSES.md, README.md -Destination preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: headroom-audio-fix-${{ runner.os }}
+          path: preview/
+          if-no-files-found: error
+          retention-days: 14

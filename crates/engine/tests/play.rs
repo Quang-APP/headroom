@@ -61,3 +61,20 @@ fn beat() -> (Song, Id, Id) { let mut s = Song::new(); let c = s.add_channel("Hi
 }
 #[test] fn other_peoples_flac() { let d = std::env::var("FLACS").unwrap_or_default(); if d.is_empty() { return; } let mut n = 0; for e in std::fs::read_dir(d).unwrap().flatten() { if e.path().extension().is_some_and(|x| x == "flac") { let s = read(&e.path()).unwrap_or_else(|x| panic!("{:?} {x}", e.path())); assert!(s.len() > 100); n += 1; } } println!("{n} read"); }
 #[test] fn renders_like_it_plays() { let (mut s, _, p) = beat(); s.add_clip(What::Pattern(p), 0, 0); s.add_effect(MASTER, Device::new("limiter")); let roots = Roots::default(); s.channels.clear(); let c = s.add_channel("K", Device::new("drums")); let p = s.patterns[0].id; for i in [0, 4, 8, 12] { s.toggle_step(p, c, i); } let o = render::render(&s, &render::Want::default(), roots, Arc::new(build::Nobody), &mut |_| true).unwrap(); assert!(o.l.len() >= 96000 && o.l.len() < 96000 + 48000 * 7); let first = o.l.iter().position(|x| x.abs() > 0.01).unwrap(); assert!(first < 60, "{first}"); let (lufs, pk) = render::loudness(&o.l, &o.r, 48000.0); assert!(lufs > -40.0 && pk <= 0.0, "{lufs} {pk}"); }
+#[test] fn close_sampler_notes_do_not_clip() {
+    // The default Cut itself setting should crossfade, not sum two full-level hits.
+    // Use a synthetic tone to avoid relying on an installed sound library.
+    let sr = 48000.0;
+    let l = (0..12000).map(|i| 0.8 * (i as f32 * std::f32::consts::TAU / 120.0).cos()).collect();
+    for block in [32, 64, 128, 257, 512] {
+        let mut r = Rig::new(0);
+        r.e.store.put(Ask::Sample("tone".into()), Got::Sample(Arc::new(Sample { sr, l: Vec::clone(&l), ..Default::default() })));
+        let mut s = Song::new(); let mut inst = Device::new("sampler"); inst.sound = "tone".into();
+        let ch = s.add_channel("Tone", inst); let p = s.patterns[0].id;
+        // 48 ticks is exactly 1200 samples at 120 BPM, so the two waves line up.
+        for t in [0, 48, 53] { s.notes_mut(p, ch).unwrap().push(Note::new(t, 48, 60, 1.0)); }
+        r.e.sync(&s, Mode::Pattern(p)); r.e.play(true); r.run(4096, block);
+        let peak = r.out.iter().map(|x| x.abs()).fold(0.0f32, f32::max);
+        assert!(peak > 0.5 && peak < 0.66, "block {block}: peak {peak}");
+    }
+}
