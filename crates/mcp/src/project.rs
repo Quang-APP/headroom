@@ -809,9 +809,13 @@ impl Session {
             let stage = Staging::new(&path)?;
             let tmp = stage.file(&path);
             engine::files::write(&tmp, &out.l, &out.r, out.sr, kind)?;
-            std::fs::File::open(&tmp)
+            // Windows FlushFileBuffers requires a write-capable handle. Open the
+            // existing staged file without truncating or creating it.
+            std::fs::OpenOptions::new()
+                .write(true)
+                .open(&tmp)
                 .and_then(|f| f.sync_all())
-                .map_err(|e| e.to_string())?;
+                .map_err(|e| format!("Cannot synchronize staged audio export: {e}"))?;
             if cancel.load(Ordering::Relaxed) {
                 return Err("Render cancelled before publish".into());
             }
