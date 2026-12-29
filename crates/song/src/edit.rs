@@ -5,7 +5,7 @@ use crate::*;
 pub const COLORS: u8 = 12;
 
 impl Song {
-    pub fn add_pattern(&mut self, name: &str) -> Id { let id = self.id(); let color = (self.patterns.len() as u8 * 5 + 1) % COLORS; self.patterns.push(Arc::new(Pattern { id, name: name.into(), color, fixed: 0, notes: BTreeMap::new() })); id }
+    pub fn add_pattern(&mut self, name: &str) -> Id { let id = self.id(); let color = ((self.patterns.len() * 5 + 1) % COLORS as usize) as u8; self.patterns.push(Arc::new(Pattern { id, name: name.into(), color, fixed: 0, notes: BTreeMap::new() })); id }
     /// The first free "Pattern n".
     pub fn new_pattern(&mut self) -> Id { let mut n = self.patterns.len() + 1; while self.patterns.iter().any(|p| p.name == format!("Pattern {n}")) { n += 1; } self.add_pattern(&format!("Pattern {n}")) }
     pub fn copy_pattern(&mut self, id: Id) -> Option<Id> { let p = self.pattern(id)?.clone(); let new = self.id(); let at = self.patterns.iter().position(|p| p.id == id)? + 1; let mut q = (*p).clone(); q.id = new; q.name = self.fresh(&p.name, |s| s.patterns.iter().map(|p| p.name.as_str()).collect()); q.color = (q.color + 3) % COLORS; self.patterns.insert(at, Arc::new(q)); Some(new) }
@@ -14,7 +14,7 @@ impl Song {
     pub fn remove_pattern(&mut self, id: Id) { self.patterns.retain(|p| p.id != id); if self.clips.iter().any(|c| c.what == What::Pattern(id)) { Arc::make_mut(&mut self.clips).retain(|c| c.what != What::Pattern(id)); } if self.patterns.is_empty() { self.new_pattern(); } }
     /// A new sound in the rack, with a mixer track of its own.
     pub fn add_channel(&mut self, name: &str, inst: Device) -> Id {
-        let id = self.id(); let color = (self.channels.len() as u8 * 5) % COLORS; let name = self.fresh(name, |s| s.channels.iter().map(|c| c.name.as_str()).collect());
+        let id = self.id(); let color = ((self.channels.len() * 5) % COLORS as usize) as u8; let name = self.fresh(name, |s| s.channels.iter().map(|c| c.name.as_str()).collect());
         let track = self.id(); self.tracks.push(Arc::new(Track::new(track, &name, color)));
         self.channels.push(Arc::new(Channel { id, name, color, inst, vol: 0.8, pan: 0.0, tune: 0, mute: false, solo: false, track, key: 60, swing: 1.0, arp: Arp::default(), chord: vec![], human: 0.0, audio: None })); id
     }
@@ -29,7 +29,7 @@ impl Song {
         self.drop_curves(|a| matches!(a, Aim::Knob(x, _) | Aim::ChannelVol(x) | Aim::ChannelPan(x) if x == id));
     }
     pub fn drop_curves(&mut self, gone: impl Fn(Aim) -> bool) { let ids: Vec<Id> = self.curves.iter().filter(|c| gone(c.aim)).map(|c| c.id).collect(); if ids.is_empty() { return; } self.curves.retain(|c| !ids.contains(&c.id)); if self.clips.iter().any(|c| matches!(c.what, What::Curve(x) if ids.contains(&x))) { Arc::make_mut(&mut self.clips).retain(|c| !matches!(c.what, What::Curve(x) if ids.contains(&x))); } }
-    pub fn add_track(&mut self, name: &str) -> Id { let id = self.id(); let name = self.fresh(name, |s| s.tracks.iter().map(|c| c.name.as_str()).collect()); let color = (self.tracks.len() as u8 * 5 + 2) % COLORS; self.tracks.push(Arc::new(Track::new(id, &name, color))); id }
+    pub fn add_track(&mut self, name: &str) -> Id { let id = self.id(); let name = self.fresh(name, |s| s.tracks.iter().map(|c| c.name.as_str()).collect()); let color = ((self.tracks.len() * 5 + 2) % COLORS as usize) as u8; self.tracks.push(Arc::new(Track::new(id, &name, color))); id }
     pub fn remove_track(&mut self, id: Id) {
         if id == MASTER { return; } let Some(t) = self.track(id).cloned() else { return }; self.tracks.retain(|t| t.id != id);
         for c in &mut self.channels { if c.track == id { Arc::make_mut(c).track = t.out.unwrap_or(MASTER); } }
@@ -52,7 +52,7 @@ impl Song {
     pub fn make_unique(&mut self, clip: Id) -> Option<Id> { let c = *self.clips.iter().find(|c| c.id == clip)?; let what = match c.what { What::Pattern(p) => What::Pattern(self.copy_pattern(p)?), What::Curve(x) => { let mut k = (**self.curve(x)?).clone(); k.id = self.id(); let id = k.id; self.curves.push(Arc::new(k)); What::Curve(id) } What::Audio(a) => What::Audio(self.copy_channel(a)?) }; self.clip_mut(clip)?.what = what; match what { What::Pattern(p) | What::Curve(p) | What::Audio(p) => Some(p) } }
     /// Cuts a clip in two.
     pub fn slice(&mut self, clip: Id, t: i64) -> Option<Id> { let c = *self.clips.iter().find(|c| c.id == clip)?; if t <= c.t || t >= c.end() { return None; } let id = self.id(); let k = t - c.t; let new = Clip { id, t, len: c.len - k, off: c.off + k, fade: (0, c.fade.1), ..c }; let a = self.clip_mut(clip)?; a.len = k; a.fade.1 = 0; Arc::make_mut(&mut self.clips).push(new); Some(id) }
-    pub fn add_curve(&mut self, name: &str, aim: Aim, now: f32, len: i64) -> Id { let id = self.id(); let color = (self.curves.len() as u8 * 5 + 3) % COLORS; self.curves.push(Arc::new(Curve { id, name: name.into(), color, aim, points: vec![Point { t: 0, v: now, bend: 0.0 }, Point { t: len, v: now, bend: 0.0 }] })); id }
+    pub fn add_curve(&mut self, name: &str, aim: Aim, now: f32, len: i64) -> Id { let id = self.id(); let color = ((self.curves.len() * 5 + 3) % COLORS as usize) as u8; self.curves.push(Arc::new(Curve { id, name: name.into(), color, aim, points: vec![Point { t: 0, v: now, bend: 0.0 }, Point { t: len, v: now, bend: 0.0 }] })); id }
     /// What an aim is called, for people.
     pub fn aim_name(&self, a: Aim) -> String { match a { Aim::Tempo => "Tempo".into(), Aim::ChannelVol(c) => format!("{} volume", self.channel(c).map_or("?", |c| &c.name)), Aim::ChannelPan(c) => format!("{} pan", self.channel(c).map_or("?", |c| &c.name)), Aim::TrackVol(c) => format!("{} level", self.track(c).map_or("?", |c| &c.name)), Aim::TrackPan(c) => format!("{} balance", self.track(c).map_or("?", |c| &c.name)), Aim::Wet(s) => self.slot(s).map_or("?".into(), |(t, s)| format!("{} {} mix", t.name, s.dev.name())), Aim::Knob(d, k) => { let owner = self.channel(d).map(|c| c.name.clone()).or_else(|| self.slot(d).map(|(t, s)| format!("{} {}", t.name, s.dev.name()))).unwrap_or("?".into()); let knob = self.device(d).and_then(|d| d.info()).and_then(|i| i.params.get(k as usize)).map_or(format!("#{k}"), |p| p.name.into()); format!("{owner} {knob}") } } }
     /// Puts right what a damaged or hand-written file may hold, so that nothing later has to doubt it.

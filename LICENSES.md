@@ -99,6 +99,7 @@ Linked into the app or used to build it, from crates.io.
 | document-features | 0.2.12 | MIT OR Apache-2.0 |
 | downcast-rs | 1.2.1 | MIT or Apache-2.0 |
 | dpi | 0.1.2 | Apache-2.0 AND MIT |
+| dyn-clone | 1.0.20 | MIT OR Apache-2.0 |
 | ecolor | 0.38.1 | MIT OR Apache-2.0 |
 | eframe | 0.38.1 | MIT OR Apache-2.0 |
 | egui | 0.38.1 | MIT OR Apache-2.0 |
@@ -263,6 +264,8 @@ Linked into the app or used to build it, from crates.io.
 | rustix | 0.38.44 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | rustix | 1.1.7 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | rustversion | 1.0.23 | MIT OR Apache-2.0 |
+| schemars | 0.8.22 | MIT |
+| schemars_derive | 0.8.22 | MIT |
 | scoped-tls | 1.0.1 | MIT or Apache-2.0 |
 | scopeguard | 1.2.0 | MIT OR Apache-2.0 |
 | self_cell | 1.3.0 | Apache-2.0 OR GPL-2.0-only |
@@ -272,6 +275,7 @@ Linked into the app or used to build it, from crates.io.
 | serde | 1.0.230 | MIT OR Apache-2.0 |
 | serde_core | 1.0.230 | MIT OR Apache-2.0 |
 | serde_derive | 1.0.230 | MIT OR Apache-2.0 |
+| serde_derive_internals | 0.29.1 | MIT OR Apache-2.0 |
 | serde_json | 1.0.157 | MIT OR Apache-2.0 |
 | serde_spanned | 1.1.3 | MIT OR Apache-2.0 |
 | shlex | 2.0.1 | MIT OR Apache-2.0 |

@@ -13,7 +13,7 @@ refresh() {
     command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -qtf "$data/icons/hicolor" 2>/dev/null || true
 }
 if [ "${1:-}" = "--remove" ]; then
-    rm -f "$bin/headroom" "$data/applications/headroom.desktop" "$data/mime/packages/headroom.xml" "$data/icons/hicolor/256x256/apps/headroom.png"
+    rm -f "$bin/headroom" "$bin/headroom-mcp" "$data/applications/headroom.desktop" "$data/mime/packages/headroom.xml" "$data/icons/hicolor/256x256/apps/headroom.png"
     refresh
     echo "Headroom is removed. Its sounds are still in $lib, about 700 MB: delete that folder if you don't need them."
     exit 0
@@ -22,6 +22,10 @@ mkdir -p "$bin" "$data/applications" "$data/mime/packages" "$data/icons/hicolor/
 # Beside the old one first, so that an update works while the app is open.
 install -m 755 "$here/headroom" "$bin/.headroom.new"
 mv -f "$bin/.headroom.new" "$bin/headroom"
+if [ -f "$here/headroom-mcp" ]; then
+    install -m 755 "$here/headroom-mcp" "$bin/.headroom-mcp.new"
+    mv -f "$bin/.headroom-mcp.new" "$bin/headroom-mcp"
+fi
 install -m 644 "$here/headroom.png" "$data/icons/hicolor/256x256/apps/headroom.png"
 install -m 644 "$here/headroom.xml" "$data/mime/packages/headroom.xml"
 # The full path works even when ~/.local/bin isn't on PATH.
@@ -49,3 +53,4 @@ pack surge "the Surge XT synth"
 missing=$(ldd "$bin/headroom" 2>/dev/null | awk '/not found/{print $1}')
 [ -z "$missing" ] || echo "These libraries are missing: $missing"
 echo "Headroom is installed. Open it from the app menu, or run: $bin/headroom"
+[ ! -x "$bin/headroom-mcp" ] || echo "MCP is installed at $bin/headroom-mcp (launch from your AI host; it never runs automatically). See MCP.md."

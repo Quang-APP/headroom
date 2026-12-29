@@ -9,14 +9,19 @@ Hướng dẫn tiếng Việt cho người mới: [HUONG-DAN.md](HUONG-DAN.md)
 You need Rust 1.95 or newer from https://rustup.rs. On Ubuntu or Zorin also: `sudo apt install build-essential pkg-config`.
 
 ```sh
-cargo run --release                                   # start it
+cargo run --release -p headroom                       # start it
 cargo test --workspace                                # the quick checks
+cargo build --release -p headroom -p headroom-mcp     # build both executables
 packaging/linux.sh ~/.local/share/headroom/library dist    # the package for Linux
 ```
 
 The sounds are not in here, because they are big. The app finds them in `~/.local/share/headroom/library`, on Windows in `library` beside the program, or where `HEADROOM_LIBRARY` points. `tools/sounds` makes them again from the free recordings.
 
 For Windows, on Linux: `rustup target add x86_64-pc-windows-gnu`, `sudo apt install mingw-w64 nsis`, then see `packaging/windows.sh`. On Windows itself `cargo build --release` is enough.
+
+## Local AI agent integration (MCP)
+
+Headroom includes a separate, on-demand Rust stdio MCP server for native project editing, inspection, validation, and offline rendering. It does not run in the background or use an audio device when idle. See [MCP.md](MCP.md) for setup, permission roots, workflow, tools, and limitations.
 
 ## Longer checks
 
@@ -37,6 +42,7 @@ cargo run --release --example songs                   # writes the example songs
 | --- | --- |
 | `crates/dsp` | The instruments and effects, each with its table of knobs and their explanations |
 | `crates/song` | What a song is; editing, undo, keys and chords |
+| `crates/mcp` | On-demand local MCP server for AI-agent project workflows |
 | `crates/engine` | The graph on the sound thread, sound cards, keyboards, files, export |
 | `crates/rack` | Plugins from outside, each in a process of its own |
 | `crates/desk` | File dialogs and thread priority |

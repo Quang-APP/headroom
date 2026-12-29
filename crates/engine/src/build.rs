@@ -26,8 +26,11 @@ fn ident(d: &Device) -> String { match &d.outside { Some(o) => format!("{}|{}|{}
 impl Engine {
     /// `wait` makes everything ready before it goes on, for rendering.
     pub fn new(sr: f32, threads: usize, roots: Roots, host: Arc<dyn Host>, wait: bool, ready: impl Fn() + Send + Clone + 'static) -> (Engine, Core) {
+        Self::new_guarded(sr, threads, roots, host, wait, ready, None)
+    }
+    pub fn new_guarded(sr: f32, threads: usize, roots: Roots, host: Arc<dyn Host>, wait: bool, ready: impl Fn() + Send + Clone + 'static, guard: Option<crate::files::MediaGuard>) -> (Engine, Core) {
         let (core, ends) = Core::new(sr, threads, ready);
-        let e = Engine { tx: ends.tx, trash: ends.trash, news: ends.news, rec: ends.rec, midi: Some(ends.midi), shared: core.shared.clone(), sr, store: Store::new(roots), host, last: Song::new(), mode: Mode::Song, handles: HashMap::new(), strips: HashMap::new(), wets: HashMap::new(), waves: HashMap::new(), cache: Default::default(), bent: vec![], fresh: true, late: mpsc::channel(), ready: HashMap::new(), wait, plans: 0, seen: Default::default() };
+        let e = Engine { tx: ends.tx, trash: ends.trash, news: ends.news, rec: ends.rec, midi: Some(ends.midi), shared: core.shared.clone(), sr, store: Store::new_guarded(roots, guard), host, last: Song::new(), mode: Mode::Song, handles: HashMap::new(), strips: HashMap::new(), wets: HashMap::new(), waves: HashMap::new(), cache: Default::default(), bent: vec![], fresh: true, late: mpsc::channel(), ready: HashMap::new(), wait, plans: 0, seen: Default::default() };
         (e, core)
     }
     pub fn send(&mut self, c: Cmd) { let _ = self.tx.push(c); }

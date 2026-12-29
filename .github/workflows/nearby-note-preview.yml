@@ -23,9 +23,11 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libxkbcommon-dev libwayland-dev libgl1-mesa-dev
       - name: Test audio and sequencing
-        run: cargo test --locked -p dsp -p song -p engine --lib --tests
+        run: cargo test --locked -p dsp -p song -p engine -p headroom-mcp --lib --tests
       - name: Build release
-        run: cargo build --locked --release -p headroom
+        run: cargo build --locked --release -p headroom -p headroom-mcp
+      - name: Verify MCP over stdio
+        run: python tools/mcp_smoke.py target/release/headroom-mcp${{ runner.os == 'Windows' && '.exe' || '' }}
       - name: Package and verify Linux installer
         if: runner.os == 'Linux'
         shell: bash
@@ -39,12 +41,14 @@ jobs:
           cd "$check"/headroom-*-linux-x86_64
           HOME="$check/home" XDG_DATA_HOME="$check/data" ./install.sh
           "$check/home/.local/bin/headroom" --version
+          "$check/home/.local/bin/headroom-mcp" --version
+          python "$GITHUB_WORKSPACE/tools/mcp_smoke.py" "$check/home/.local/bin/headroom-mcp"
       - name: Package Windows preview
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path preview
-          Copy-Item target/release/headroom.exe, LICENSE, LICENSES.md, README.md -Destination preview
+          Copy-Item target/release/headroom.exe, target/release/headroom-mcp.exe, LICENSE, LICENSES.md, README.md, MCP.md -Destination preview
       - uses: actions/upload-artifact@v4
         with:
           name: headroom-package-${{ runner.os }}
@@ -86,4 +90,4 @@ jobs:
           fi
           gh release create "$tag" headroom-*-linux-x86_64.tar.gz SHA256SUMS.txt \
             --target "$GITHUB_SHA" --latest --title "Headroom $version (Linux)" \
-            --notes "Verified Linux x86_64 installer. Extract the archive and run ./install.sh as your normal user. Existing sound libraries are retained; additional sounds and plugins are not bundled in this build."
+            --notes "Verified Linux x86_64 installer. Extract the archive and run ./install.sh as your normal user. Includes the on-demand local Headroom MCP server and configuration guide (MCP.md). Existing sound libraries are retained; additional sounds and plugins are not bundled in this build."

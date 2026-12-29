@@ -5,8 +5,9 @@
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd); lib=$1; out=$2; exe="$root/target/release/headroom"
 v=$("$exe" --version | cut -d' ' -f2); name="headroom-$v-linux-x86_64"; work=$(mktemp -d)
+trap 'rm -rf "$work"' 0
 mkdir -p "$out" "$work/$name"
-cp "$exe" "$root/packaging/install.sh" "$root/packaging/headroom.desktop" "$root/packaging/headroom.xml" "$root/LICENSE" "$root/LICENSES.md" "$work/$name/"
+cp "$exe" "$root/target/release/headroom-mcp" "$root/MCP.md" "$root/packaging/install.sh" "$root/packaging/headroom.desktop" "$root/packaging/headroom.xml" "$root/LICENSE" "$root/LICENSES.md" "$work/$name/"
 "$exe" --icon "$work/icon.pam"
 python3 - "$work/icon.pam" "$work/$name/headroom.png" <<'P'
 import sys, zlib, struct

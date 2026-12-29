@@ -58,3 +58,7 @@ App tự giữ bản nháp. Mở lại, nó hỏi có lấy lại bài không.
 ## Sửa code và cập nhật
 
 `./up.sh` (Windows: `up.cmd`) gộp file cập nhật `.bundle` trong thư mục Tải xuống rồi đẩy lên GitHub, hỏi trước mỗi bước.
+
+## Kết nối AI agent qua MCP
+
+Từ phiên bản 0.2.1, Headroom có chương trình Rust `headroom-mcp` riêng. Chương trình không chạy nền, không mở cổng mạng hay thiết bị âm thanh; ứng dụng AI tự khởi chạy khi cần và đóng khi ngắt kết nối. Cấu hình đúng thư mục dự án và thư viện âm thanh qua `--root`/`--library`. Xem [MCP.md](MCP.md) để biết cấu hình, quy trình chỉnh sửa có undo, render, kiểm tra âm lượng và lưu an toàn.

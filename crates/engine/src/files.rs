@@ -4,6 +4,11 @@ use std::{collections::HashMap, fs, io::Write, path::{Path, PathBuf}, sync::{Arc
 
 /// Reads any of the usual sound files.
 pub fn read(path: &Path) -> Result<Sample, String> {
+    read_inner(path, None)
+}
+/// Decodes up to a caller-supplied duration, rejecting rather than truncating large files.
+pub fn read_bounded(path: &Path, max_seconds: u32) -> Result<Sample, String> { read_inner(path, Some(max_seconds)) }
+fn read_inner(path: &Path, bound: Option<u32>) -> Result<Sample, String> {
     use symphonia::core::{audio::SampleBuffer, codecs::DecoderOptions, errors::Error, formats::FormatOptions, io::MediaSourceStream, meta::MetadataOptions, probe::Hint};
     let f = fs::File::open(path).map_err(|e| e.to_string())?; let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
     let extra = if ext == "wav" { chunks(path) } else { Default::default() };
@@ -13,8 +18,9 @@ pub fn read(path: &Path) -> Result<Sample, String> {
     let mut dec = symphonia::default::get_codecs().make(&t.codec_params, &DecoderOptions::default()).map_err(|e| e.to_string())?;
     let mut s = Sample { sr: t.codec_params.sample_rate.unwrap_or(44100) as f32, ..Default::default() }; let mut buf: Option<SampleBuffer<f32>> = None; let mut wide = false;
     loop {
-        let pk = match fmt.next_packet() { Ok(p) => p, Err(_) => break }; if pk.track_id() != id { continue; }
-        match dec.decode(&pk) { Ok(a) => { let spec = *a.spec(); s.sr = spec.rate as f32; let ch = spec.channels.count().max(1); let b = buf.get_or_insert_with(|| SampleBuffer::new(a.capacity() as u64, spec)); if b.capacity() < a.capacity() * ch { *b = SampleBuffer::new(a.capacity() as u64, spec); } b.copy_interleaved_ref(a); wide |= ch > 1; for f in b.samples().chunks_exact(ch) { s.l.push(f[0]); s.r.push(if ch > 1 { f[1] } else { f[0] }); } } Err(Error::DecodeError(_)) => {} Err(_) => break }
+        let pk = match fmt.next_packet() { Ok(p) => p, Err(Error::IoError(ref e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => break, Err(e) if bound.is_some() => return Err(e.to_string()), Err(_) => break }; if pk.track_id() != id { continue; }
+        match dec.decode(&pk) { Ok(a) => { let spec = *a.spec(); s.sr = spec.rate as f32; let ch = spec.channels.count().max(1); let b = buf.get_or_insert_with(|| SampleBuffer::new(a.capacity() as u64, spec)); if b.capacity() < a.capacity() * ch { *b = SampleBuffer::new(a.capacity() as u64, spec); } b.copy_interleaved_ref(a); wide |= ch > 1; for f in b.samples().chunks_exact(ch) { s.l.push(f[0]); s.r.push(if ch > 1 { f[1] } else { f[0] }); } } Err(e) if bound.is_some() => return Err(e.to_string()), Err(Error::DecodeError(_)) => {} Err(_) => break }
+        if let Some(seconds) = bound && (s.sr > 192000.0 || s.l.len() as f32 > s.sr * seconds as f32) { return Err("Audio exceeds configured sample rate or duration limit".into()); }
         if s.l.len() as f32 > s.sr * 3600.0 { break; }
     }
     if s.l.is_empty() { return Err("empty".into()); }
@@ -63,16 +69,38 @@ impl Roots {
 
 /// Reads an SFZ instrument: the common part of the format, enough for free sample sets.
 pub fn sfz(path: &Path, get: &dyn Fn(&Path) -> Result<Arc<Sample>, String>) -> Result<Set, String> {
-    let text = include(path, 0)?; let dir = path.parent().unwrap_or(Path::new("")); let mut set = Set { name: path.file_stem().map_or(String::new(), |s| s.to_string_lossy().into_owned()), ..Default::default() };
-    let mut control: HashMap<String, String> = HashMap::new(); let (mut global, mut master, mut group) = (HashMap::new(), HashMap::new(), HashMap::new()); let mut cur: HashMap<String, String> = HashMap::new(); let mut head = String::new(); let mut miss = 0;
+    sfz_inner(path, get, &|p| Ok(p.to_owned()), false)
+}
+/// Strict SFZ parser for a constrained local workspace. Every include and sample is validated by the caller.
+pub fn sfz_checked(path: &Path, get: &dyn Fn(&Path) -> Result<Arc<Sample>, String>, guard: &dyn Fn(&Path) -> Result<PathBuf, String>) -> Result<Set, String> {
+    sfz_inner(path, get, guard, true)
+}
+fn sfz_inner(path: &Path, get: &dyn Fn(&Path) -> Result<Arc<Sample>, String>, guard: &dyn Fn(&Path) -> Result<PathBuf, String>, strict: bool) -> Result<Set, String> {
+    let text = include(path, 0, guard, strict)?; let dir = path.parent().unwrap_or(Path::new("")); let mut set = Set { name: path.file_stem().map_or(String::new(), |s| s.to_string_lossy().into_owned()), ..Default::default() };
+    let mut control: HashMap<String, String> = HashMap::new(); let (mut global, mut master, mut group) = (HashMap::new(), HashMap::new(), HashMap::new()); let mut cur: HashMap<String, String> = HashMap::new(); let mut head = String::new(); let mut miss = 0; let mut error = None;
     let mut flush = |head: &str, cur: &mut HashMap<String, String>, set: &mut Set| { let c = std::mem::take(cur); match head { "control" => control = c, "global" => { global = c; master = HashMap::new(); group = HashMap::new(); } "master" => { master = c; group = HashMap::new(); } "group" => group = c, "region" => { let g = |k: &str| c.get(k).or_else(|| group.get(k)).or_else(|| master.get(k)).or_else(|| global.get(k)).map(|s| s.as_str());
-        if let Err(e) = region(&g, control.get("default_path").map_or("", |s| s), control.get("note_offset").and_then(|s| s.parse().ok()).unwrap_or(0), dir, get, set) { miss += 1; if miss == 1 { eprintln!("{}: {e}", path.display()); } } } _ => {} } };
+        if let Err(e) = region(&g, control.get("default_path").map_or("", |s| s), control.get("note_offset").and_then(|s| s.parse().ok()).unwrap_or(0), dir, get, set) { miss += 1; if miss == 1 { if strict { error = Some(e); } else { eprintln!("{}: {e}", path.display()); } } } } _ => {} } };
     for line in text.lines() { let line = line.split("//").next().unwrap(); let mut rest = line.trim(); while !rest.is_empty() { if rest.starts_with('<') { let Some(e) = rest.find('>') else { break }; flush(&head, &mut cur, &mut set); head = rest[1..e].to_string(); rest = rest[e + 1..].trim_start(); continue; } let Some(e) = rest.find('=') else { break }; let key = rest[..e].trim().to_string(); let val = &rest[e + 1..]; // A value runs until the next "word=" or tag.
             let mut end = val.len(); let mut from = 0; while let Some(sp) = val[from..].find([' ', '\t']) { let a = from + sp; let after = val[a..].trim_start(); if after.starts_with('<') || after.split(['=', ' ', '\t']).next().is_some_and(|w| !w.is_empty() && after[w.len()..].starts_with('=') && w.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')) { end = a; break; } from = a + 1; if from >= val.len() { break; } }
             cur.insert(key, val[..end].trim().to_string()); rest = val[end..].trim_start(); } }
-    flush(&head, &mut cur, &mut set); if set.regions.is_empty() { return Err("no sounds found".into()); } set.once = set.regions.iter().all(|r| r.env.s > 0.0 && r.lp.is_none()) && set.once; set.index(); Ok(set)
+    flush(&head, &mut cur, &mut set); if let Some(e) = error { return Err(e); } if set.regions.is_empty() { return Err("no sounds found".into()); } set.once = set.regions.iter().all(|r| r.env.s > 0.0 && r.lp.is_none()) && set.once; set.index(); Ok(set)
 }
-fn include(p: &Path, deep: u8) -> Result<String, String> { let b = fs::read(p).map_err(|e| e.to_string())?; let s = String::from_utf8_lossy(&b).into_owned(); if deep > 4 || !s.contains("#include") { return Ok(s); } let mut o = String::new(); for l in s.lines() { if let Some(x) = l.trim().strip_prefix("#include") { let f = x.trim().trim_matches('"').replace('\\', "/"); o += &include(&p.parent().unwrap().join(f), deep + 1).unwrap_or_default(); } else { o += l; } o.push('\n'); } Ok(o) }
+fn include(p: &Path, deep: u8, guard: &dyn Fn(&Path) -> Result<PathBuf, String>, strict: bool) -> Result<String, String> {
+    let checked = guard(p)?; let b = fs::read(&checked).map_err(|e| e.to_string())?; let s = String::from_utf8_lossy(&b).into_owned();
+    if deep > 4 { if strict && s.contains("#include") { return Err("SFZ include depth exceeds four".into()); } return Ok(s); }
+    if !s.contains("#include") { return Ok(s); }
+    let mut o = String::new();
+    for l in s.lines() {
+        if let Some(x) = l.trim().strip_prefix("#include") {
+            let f = x.trim().trim_matches('"').replace('\\', "/");
+            let sub = include(&p.parent().unwrap_or(Path::new("")).join(f), deep + 1, guard, strict);
+            if strict { o += &sub?; } else { o += &sub.unwrap_or_default(); }
+        } else { o += l; }
+        o.push('\n'); if strict && o.len() > 8 * 1024 * 1024 { return Err("SFZ text exceeds limit".into()); }
+    }
+    Ok(o)
+}
+
 fn key(s: &str) -> Option<i32> { if let Ok(n) = s.parse() { return Some(n); } let b = s.as_bytes(); let base = match b.first()?.to_ascii_lowercase() { b'c' => 0, b'd' => 2, b'e' => 4, b'f' => 5, b'g' => 7, b'a' => 9, b'b' => 11, _ => return None }; let (acc, rest) = match b.get(1)? { b'#' => (1, &s[2..]), b'b' => (-1, &s[2..]), _ => (0, &s[1..]) }; Some((rest.parse::<i32>().ok()? + 1) * 12 + base + acc) }
 fn region<'a>(g: &dyn Fn(&str) -> Option<&'a str>, base: &str, shift: i32, dir: &Path, get: &dyn Fn(&Path) -> Result<Arc<Sample>, String>, set: &mut Set) -> Result<(), String> {
     let num = |k: &str, d: f32| g(k).and_then(|v| v.parse::<f32>().ok()).unwrap_or(d); let trig = g("trigger").unwrap_or("attack"); if !matches!(trig, "attack" | "release") { return Ok(()); }
@@ -118,23 +146,57 @@ impl Sf2 {
     Fit(String, u64, i32, bool, u32), Set(String) }
 #[derive(Clone)] pub enum Got { Sample(Arc<Sample>), Set(Arc<Set>), Failed(String) }
 /// Reads files on threads of its own and remembers them.
-pub struct Store { pub roots: Roots, have: Arc<Mutex<HashMap<Ask, Got>>>, tx: mpsc::Sender<Ask>, rx: mpsc::Receiver<(Ask, Got)>, wait: std::collections::HashSet<Ask> }
-fn fetch(a: &Ask, roots: &Roots, have: &Mutex<HashMap<Ask, Got>>) -> Got {
+/// Optional media confinement for headless automation. Desktop projects retain their existing behavior.
+#[derive(Clone)]
+pub struct MediaGuard {
+    pub check: Arc<dyn Fn(&Path) -> Result<PathBuf, String> + Send + Sync>,
+    pub max_seconds: u32,
+    pub errors: Arc<Mutex<Vec<String>>>,
+}
+impl MediaGuard {
+    fn check(&self, p: &Path) -> Result<PathBuf, String> { (self.check)(p) }
+    fn read(&self, p: &Path) -> Result<Sample, String> { read_bounded(&self.check(p)?, self.max_seconds) }
+    fn error(&self, e: &str) { let mut es = self.errors.lock().unwrap(); if es.len() < 64 && !es.iter().any(|x|x==e) { es.push(e.to_owned()); } }
+}
+pub struct Store { pub roots: Roots, have: Arc<Mutex<HashMap<Ask, Got>>>, tx: mpsc::Sender<Ask>, rx: mpsc::Receiver<(Ask, Got)>, wait: std::collections::HashSet<Ask>, guard: Option<MediaGuard> }
+fn fetch(a: &Ask, roots: &Roots, have: &Mutex<HashMap<Ask, Got>>, guard: Option<&MediaGuard>) -> Got {
     if let Some(g) = have.lock().unwrap().get(a) { return g.clone(); }
+    let read_file = |p: &Path| match guard { Some(g) => g.read(p), None => read(p) };
     let g = match a {
-        Ask::Sample(n) => match read(&roots.find(n)) { Ok(s) => Got::Sample(Arc::new(s)), Err(e) => Got::Failed(e) },
-        Ask::Fit(n, ratio, semis, rev, tempo) => match fetch(&Ask::Sample(n.clone()), roots, have) { Got::Sample(s) => { let mut o = if *ratio == 1_000_000 && *semis == 0 { (*s).clone() } else { stretch(&s, *ratio as f64 / 1e6, *semis as f32 / 100.0) }; if *rev { o = o.turned(); } o.tempo = (*tempo > 0).then_some(*tempo as f32 / 100.0); Got::Sample(Arc::new(o)) } g => g },
-        Ask::Set(n) => { let r = if let Some((f, p)) = n.rsplit_once('#') { let (b, q) = p.split_once(':').unwrap_or(("0", p)); sf2(&roots.find(f), b.parse().unwrap_or(0), q.parse().unwrap_or(0)) } else { let cache: Mutex<HashMap<PathBuf, Arc<Sample>>> = Default::default(); sfz(&roots.find(n), &|p| { if let Some(s) = cache.lock().unwrap().get(p) { return Ok(s.clone()); } let mut s = read(p)?; s.pack(); let s = Arc::new(s); cache.lock().unwrap().insert(p.to_path_buf(), s.clone()); Ok(s) }) }; match r { Ok(s) => Got::Set(Arc::new(s)), Err(e) => Got::Failed(e) } }
+        Ask::Sample(n) => match read_file(&roots.find(n)) { Ok(s) => Got::Sample(Arc::new(s)), Err(e) => Got::Failed(e) },
+        Ask::Fit(n, ratio, semis, rev, tempo) => match fetch(&Ask::Sample(n.clone()), roots, have, guard) { Got::Sample(s) => {
+            let ratio_f = *ratio as f64 / 1e6;
+            if guard.is_some_and(|g| ratio_f <= 0.0 || s.len() as f64 * ratio_f > s.sr as f64 * g.max_seconds as f64) { Got::Failed("Time-stretched media exceeds configured duration limit".into()) } else {
+            let mut o = if *ratio == 1_000_000 && *semis == 0 { (*s).clone() } else { stretch(&s, ratio_f, *semis as f32 / 100.0) }; if *rev { o = o.turned(); } o.tempo = (*tempo > 0).then_some(*tempo as f32 / 100.0); Got::Sample(Arc::new(o)) }
+        } g => g },
+        Ask::Set(n) => {
+            let r = if let Some((f, p)) = n.rsplit_once('#') {
+                let (b, q) = p.split_once(':').unwrap_or(("0", p)); let path = roots.find(f);
+                match guard { Some(g) => g.check(&path), None => Ok(path) }.and_then(|path|sf2(&path, b.parse().unwrap_or(0), q.parse().unwrap_or(0)))
+            } else {
+                let cache: Mutex<HashMap<PathBuf, Arc<Sample>>> = Default::default();
+                let get = |p: &Path| { if let Some(s) = cache.lock().unwrap().get(p) { return Ok(s.clone()); } let mut s = read_file(p)?; s.pack(); let s = Arc::new(s); cache.lock().unwrap().insert(p.to_path_buf(), s.clone()); Ok(s) };
+                let path = roots.find(n);
+                match guard { Some(g) => sfz_checked(&path, &get, &|p|g.check(p)), None => sfz(&path, &get) }
+            }; match r { Ok(s) => Got::Set(Arc::new(s)), Err(e) => Got::Failed(e) }
+        }
     };
-    if !matches!(g, Got::Failed(_)) { have.lock().unwrap().insert(a.clone(), g.clone()); } g
+    if let Got::Failed(e) = &g { if let Some(check) = guard { check.error(e); } } else { have.lock().unwrap().insert(a.clone(), g.clone()); }
+    g
 }
 impl Store {
-    pub fn new(roots: Roots) -> Store { let (tx, jobs) = mpsc::channel::<Ask>(); let (out, rx) = mpsc::channel(); let have: Arc<Mutex<HashMap<Ask, Got>>> = Default::default(); let jobs = Arc::new(Mutex::new(jobs)); let shared = Arc::new(Mutex::new(roots.clone())); let _ = &shared;
-        for i in 0..3 { let (j, o, h, r) = (jobs.clone(), out.clone(), have.clone(), roots.clone()); thread::Builder::new().name(format!("files {i}")).spawn(move || loop { let a = match j.lock().unwrap().recv() { Ok(a) => a, Err(_) => return }; let g = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| fetch(&a, &r, &h))).unwrap_or(Got::Failed("could not read it".into())); if o.send((a, g)).is_err() { return; } }).unwrap(); }
-        Store { roots, have, tx, rx, wait: Default::default() } }
+    pub fn new(roots: Roots) -> Store { Self::new_guarded(roots, None) }
+    pub fn new_guarded(roots: Roots, guard: Option<MediaGuard>) -> Store {
+        let (tx, jobs) = mpsc::channel::<Ask>(); let (out, rx) = mpsc::channel(); let have: Arc<Mutex<HashMap<Ask, Got>>> = Default::default(); let jobs = Arc::new(Mutex::new(jobs));
+        for i in 0..3 { let (j, o, h, r, g) = (jobs.clone(), out.clone(), have.clone(), roots.clone(), guard.clone()); thread::Builder::new().name(format!("files {i}")).spawn(move || loop {
+            let a = match j.lock().unwrap().recv() { Ok(a) => a, Err(_) => return }; let got = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| fetch(&a, &r, &h, g.as_ref()))).unwrap_or(Got::Failed("could not read it".into()));
+            if let (Some(g), Got::Failed(e)) = (&g, &got) { g.error(e); } if o.send((a, got)).is_err() { return; }
+        }).unwrap(); }
+        Store { roots, have, tx, rx, wait: Default::default(), guard }
+    }
     /// What is there already, else it is asked for and arrives through [`Store::news`].
     pub fn get(&mut self, a: &Ask) -> Option<Got> { if let Some(g) = self.have.lock().unwrap().get(a) { return Some(g.clone()); } if self.wait.insert(a.clone()) { let _ = self.tx.send(a.clone()); } None }
-    pub fn now(&self, a: &Ask) -> Got { fetch(a, &self.roots, &self.have) }
+    pub fn now(&self, a: &Ask) -> Got { fetch(a, &self.roots, &self.have, self.guard.as_ref()) }
     pub fn news(&mut self) -> Vec<(Ask, Got)> { let v: Vec<_> = self.rx.try_iter().collect(); for (a, _) in &v { self.wait.remove(a); } v }
     pub fn waiting(&self) -> usize { self.wait.len() }
     /// Lets go of what nobody holds any more.

@@ -31,19 +31,19 @@ VIAddVersionKey "LegalCopyright" "GPL-3.0-or-later"
 !insertmacro MUI_LANGUAGE "English"
 LangString Sounds ${LANG_VIETNAMESE} "Xóa luôn kho tiếng của Headroom? Bài hát của bạn không bị động tới."
 LangString Sounds ${LANG_ENGLISH} "Delete the sounds of Headroom too? Your songs are not touched."
-LangString Open ${LANG_VIETNAMESE} "Headroom đang mở. Hãy đóng app rồi thử lại."
-LangString Open ${LANG_ENGLISH} "Headroom is running. Close it and try again."
+LangString Open ${LANG_VIETNAMESE} "Headroom hoặc MCP đang mở. Hãy đóng app và AI client sử dụng MCP rồi thử lại."
+LangString Open ${LANG_ENGLISH} "Headroom or MCP is running. Close the app and the AI client using MCP, then try again."
 
 Var Again
 !define UN "Software\Microsoft\Windows\CurrentVersion\Uninstall\Headroom"
 
 ; Waits until the program can be written to, that is until it has ended.
-!macro WaitForEnd un
-Function ${un}WaitForEnd
+!macro WaitForEnd un suffix exe
+Function ${un}WaitForEnd${suffix}
   StrCpy $1 0
-  ${DoWhile} ${FileExists} "$INSTDIR\headroom.exe"
+  ${DoWhile} ${FileExists} "$INSTDIR\${exe}"
     ClearErrors
-    FileOpen $0 "$INSTDIR\headroom.exe" a
+    FileOpen $0 "$INSTDIR\${exe}" a
     ${IfNot} ${Errors}
       FileClose $0
       ${ExitDo}
@@ -63,8 +63,10 @@ Function ${un}WaitForEnd
   ${Loop}
 FunctionEnd
 !macroend
-!insertmacro WaitForEnd ""
-!insertmacro WaitForEnd "un."
+!insertmacro WaitForEnd "" "" "headroom.exe"
+!insertmacro WaitForEnd "un." "" "headroom.exe"
+!insertmacro WaitForEnd "" "Mcp" "headroom-mcp.exe"
+!insertmacro WaitForEnd "un." "Mcp" "headroom-mcp.exe"
 
 Function .onInit
   ${GetParameters} $0
@@ -80,7 +82,10 @@ FunctionEnd
 Section
   SetOutPath "$INSTDIR"
   Call WaitForEnd
+  Call WaitForEndMcp
   File "/oname=headroom.exe" "${EXE}"
+  File "/oname=headroom-mcp.exe" "${MCP}"
+  File "/oname=MCP.md" "${MCPDOC}"
   File "/oname=licenses.txt" "${LICENSES}"
   SetOutPath "$INSTDIR\library\Examples"
   File "${LIB}\Examples\*.*"
@@ -113,7 +118,10 @@ SectionEnd
 
 Section "Uninstall"
   Call un.WaitForEnd
+  Call un.WaitForEndMcp
   Delete "$INSTDIR\headroom.exe"
+  Delete "$INSTDIR\headroom-mcp.exe"
+  Delete "$INSTDIR\MCP.md"
   Delete "$INSTDIR\licenses.txt"
   Delete "$INSTDIR\uninstall.exe"
   ${If} ${FileExists} "$INSTDIR\library\*.*"
