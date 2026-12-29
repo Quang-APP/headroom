@@ -1,8 +1,38 @@
 # Headroom
 
-A music studio for making whole songs, written in Rust: a rack of sounds with steps, a piano roll, a playlist, a mixer and automation. It comes with its own synths, samplers and effects, recorded instruments, and it opens CLAP and VST3 plugins. Linux and Windows. English and Vietnamese.
+A desktop music studio for Linux and Windows, written in Rust. Build beats and melodies in the rack and piano roll, arrange complete songs, and shape the mix with native instruments, effects and automation. English and Vietnamese.
 
-Hướng dẫn tiếng Việt cho người mới: [HUONG-DAN.md](HUONG-DAN.md)
+**[Download Headroom](https://github.com/Quang-APP/headroom/releases/latest)** · [Vietnamese beginner guide](HUONG-DAN.md) · [Local AI / MCP](MCP.md)
+
+![Headroom arrangement of Glass Harbor with 32 bars of color-coded patterns, section markers, an automation curve, and a drum step sequencer](docs/screenshots/arrangement.png)
+
+## Getting started
+
+- **Linux:** Extract the latest Linux package and run `./install.sh`. The app and its MCP companion install for the current user, without sudo.
+- **Windows:** Download the Windows installer from Releases and run it.
+- The recorded sound library is packaged separately; keep the available sound pack beside the installer on Linux. The built-in synthesizers and drum synth do not need recorded sounds.
+
+## Studio
+
+### Compose in the piano roll
+
+Draw and edit notes, chords, timing, velocity, pan and pitch.
+
+![Piano roll showing four bars of layered chord notes and velocity editing](docs/screenshots/piano-roll.png)
+
+### Design your own sounds
+
+Use native synthesizers, samplers and drum instruments. Shape oscillators, envelopes, filters and modulation or start with a built-in preset.
+
+![Wave Synth with two oscillators, volume envelopes, LFO controls and modulation routing](docs/screenshots/wave-synth.png)
+
+### Mix and shape the arrangement
+
+Route and balance mixer tracks, automate controls and add native effects. The desktop app also supports CLAP and VST3 plugins.
+
+![Mixer and arrangement with the native equalizer open on the Glass keys track](docs/screenshots/equalizer.png)
+
+Screenshots captured in Headroom 0.2.6 on Linux using the original *Glass Harbor* showcase project.
 
 ## Build
 
