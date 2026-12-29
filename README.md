@@ -21,7 +21,7 @@ For Windows, on Linux: `rustup target add x86_64-pc-windows-gnu`, `sudo apt inst
 
 ## Local AI agent integration (MCP)
 
-Headroom includes a separate, on-demand Rust stdio MCP server for native project editing, inspection, validation, and offline rendering. It does not run in the background or use an audio device when idle. See [MCP.md](MCP.md) for setup, permission roots, workflow, tools, and limitations.
+Headroom includes a separate, on-demand Rust stdio MCP server for native project editing, inspection, validation, and offline rendering. It does not run in the background or use an audio device when idle. Open **Settings → AI / MCP → Connect to AI** to select a local AI client, choose a project scope, test the real stdio connection, and review/apply its configuration. The setup wizard never writes a client configuration without explicit approval. See [MCP.md](MCP.md) for setup, permission roots, workflow, tools, and limitations.
 
 ## Longer checks
 

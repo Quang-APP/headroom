@@ -14,6 +14,10 @@ Khi có bản mới chỉ cần tải file nhỏ và chạy lại lệnh đó v�
 
 **Windows:** mở `headroom-...-windows-x64-setup.exe`, rồi mở `headroom-sounds-1-windows-setup.exe`. Windows có thể hỏi vì app chưa ký tên: bấm **More info**, rồi **Run anyway**.
 
+## Kết nối AI cục bộ (MCP)
+
+Mở **Cài đặt → AI / MCP → Kết nối AI** để chọn ứng dụng AI cục bộ, thư mục dự án được phép đọc/ghi và (tuỳ chọn) thư viện âm thanh chỉ đọc. Bấm kiểm tra kết nối để xác minh chương trình MCP thực sự hoạt động; sau đó xem trước và xác nhận cấu hình, hoặc sao chép cấu hình vào ứng dụng AI. Cài đặt khác được giữ nguyên, có bản sao lưu khi cập nhật. Khởi động lại ứng dụng AI để sử dụng các công cụ Headroom. Không có máy chủ nền hoặc cổng mạng; MCP chỉ chạy khi ứng dụng AI gọi nó. Xem [MCP.md](MCP.md) để biết chi tiết.
+
 ## Bốn khu vực
 
 | Khu | Để làm gì | Phím |

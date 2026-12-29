@@ -18,6 +18,7 @@ engine.workspace = true
 rack.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+mcp_setup = { package = "headroom-mcp-setup", path = "../crates/mcp_setup" }
 egui = { version = "0.38", default-features = false }
 eframe = { version = "0.38", default-features = false, features = ["glow", "wayland", "x11"] }
 tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }

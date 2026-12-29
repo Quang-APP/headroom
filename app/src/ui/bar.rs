@@ -68,7 +68,7 @@ fn menu(ui: &mut Ui, st: &mut Studio) {
         go(ui, icons::NEW, tr("New song"), "Ctrl+N", Act::New); go(ui, icons::FOLDER, tr("Open…"), "Ctrl+O", Act::Open); go(ui, icons::SAVE, tr("Save"), "Ctrl+S", Act::Save); go(ui, icons::COPY, tr("Save as…"), "Ctrl+Shift+S", Act::SaveAs); go(ui, icons::EXPORT, tr("Export sound…"), "Ctrl+E", Act::Export);
         let rec: Vec<_> = st.prefs.recent.iter().filter(|p| p.exists()).take(5).cloned().collect(); if !rec.is_empty() { rule(ui); note(ui, tr("Recent")); for p in rec { go(ui, icons::RECENT, &crate::files::nice(&p), "", Act::OpenAt(p.clone())); } }
         let ex = crate::library::examples(); if !ex.is_empty() { rule(ui); note(ui, tr("Example songs")); for (i, (n, _)) in ex.iter().enumerate() { go(ui, icons::DISC, n, "", Act::Example(i)); } }
-        rule(ui); go(ui, icons::SETTINGS, tr("Settings…"), "F10", Act::Settings); go(ui, icons::KEYBOARD, tr("Keys and mouse"), "F1", Act::Help); go(ui, icons::POWER, tr("Quit"), "Ctrl+Q", Act::Quit);
+        rule(ui); go(ui, icons::LINK, tr("Connect to AI"), "", Act::ConnectAi); go(ui, icons::SETTINGS, tr("Settings…"), "F10", Act::Settings); go(ui, icons::KEYBOARD, tr("Keys and mouse"), "F1", Act::Help); go(ui, icons::POWER, tr("Quit"), "Ctrl+Q", Act::Quit);
     }); if let Some(a) = act { st.act(a); }
 }
 fn tape(ui: &mut Ui, st: &mut Studio) {

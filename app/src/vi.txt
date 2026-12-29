@@ -3891,3 +3891,192 @@ Mất tiếng rồi. Đang thử nối lại.
 
 The sound is back.
 Đã có tiếng lại.
+
+The setup task ended unexpectedly. Please try again.
+Tác vụ thiết lập kết thúc bất ngờ. Vui lòng thử lại.
+
+Other local MCP client
+Ứng dụng MCP cục bộ khác
+
+Restart your local Codex / ChatGPT session. Codex CLI: run codex mcp list or use /mcp. ChatGPT web cannot run a local stdio server.
+Khởi động lại phiên Codex / ChatGPT cục bộ. Với Codex CLI, chạy codex mcp list hoặc dùng /mcp. ChatGPT web không chạy được máy chủ stdio cục bộ.
+
+Completely quit and reopen Claude Desktop. For manual setup, open Settings → Developer → Edit Config.
+Thoát hẳn rồi mở lại Claude Desktop. Để thiết lập thủ công, mở Settings → Developer → Edit Config.
+
+Restart Cursor or reload its local agent session, then check the MCP servers in Cursor Settings. Approve the server if asked.
+Khởi động lại Cursor hoặc tải lại phiên agent cục bộ, rồi kiểm tra máy chủ MCP trong phần Settings của Cursor. Cho phép máy chủ nếu được hỏi.
+
+Restart the local Copilot CLI or the Copilot agent session in VS Code. Use Chat: Open Customizations → MCP Servers in the Copilot harness.
+Khởi động lại Copilot CLI cục bộ hoặc phiên agent Copilot trong VS Code. Chọn Chat: Open Customizations → MCP Servers trong chế độ Copilot.
+
+Merge this snippet into the local client's MCP configuration, then restart that client. Do not replace the whole configuration file.
+Gộp đoạn cấu hình này vào cấu hình MCP của ứng dụng cục bộ, rồi khởi động lại ứng dụng. Không thay thế toàn bộ tệp cấu hình.
+
+Connect to AI
+Kết nối AI
+
+Headroom's local MCP companion starts on demand and exits when its AI client disconnects. It does not run in the background.
+Chương trình MCP cục bộ của Headroom chỉ khởi chạy theo yêu cầu và thoát khi ứng dụng AI ngắt kết nối. Không chạy nền.
+
+1. Companion executable
+1. Chương trình MCP
+
+Companion found
+Đã tìm thấy chương trình MCP
+
+Companion not found
+Chưa tìm thấy chương trình MCP
+
+Choose executable
+Chọn tệp thực thi
+
+Refresh detection
+Kiểm tra lại
+
+Install Headroom's package containing headroom-mcp, or choose the installed companion.
+Cài gói Headroom có chứa headroom-mcp hoặc chọn chương trình MCP đã cài.
+
+2. Project access
+2. Quyền truy cập dự án
+
+Choose a dedicated folder for the projects the AI may read and edit. It cannot access other folders through Headroom MCP.
+Chọn thư mục riêng chứa các dự án mà AI được phép đọc và chỉnh sửa. Headroom MCP không truy cập các thư mục khác.
+
+No project folder selected
+Chưa chọn thư mục dự án
+
+Choose project folder
+Chọn thư mục dự án
+
+Use current project folder
+Dùng thư mục dự án hiện tại
+
+Allow read-only access to sound library
+Cho phép đọc kho tiếng (chỉ đọc)
+
+No installed sound library detected. Native instruments still work.
+Chưa phát hiện kho tiếng đã cài. Các nhạc cụ tích hợp vẫn hoạt động.
+
+3. AI client
+3. Ứng dụng AI
+
+Choose a local AI client
+Chọn ứng dụng AI cục bộ
+
+Manual setup only. This client may use a different configuration format.
+Chỉ thiết lập thủ công. Ứng dụng này có thể dùng định dạng cấu hình khác.
+
+Client or configuration found
+Đã tìm thấy ứng dụng hoặc cấu hình
+
+Client not detected. Copy the snippet or install/open the client, then refresh.
+Chưa tìm thấy ứng dụng. Sao chép cấu hình hoặc cài/mở ứng dụng rồi kiểm tra lại.
+
+Configuration file
+Tệp cấu hình
+
+Configuration location unavailable
+Chưa xác định được vị trí cấu hình
+
+Detecting local clients…
+Đang tìm ứng dụng AI cục bộ…
+
+Connection test passed
+Kiểm tra kết nối thành công
+
+tools
+công cụ
+
+Real handshake completed; project scope verified. The tested server exited cleanly. The AI client's own connection is not tested here.
+Đã bắt tay MCP thật và xác minh phạm vi truy cập dự án. Máy chủ thử nghiệm đã thoát sạch. Kết nối riêng của ứng dụng AI chưa được kiểm tra tại đây.
+
+Already configured
+Đã được cấu hình
+
+Configuration saved
+Đã lưu cấu hình
+
+Original configuration backed up
+Đã sao lưu cấu hình gốc
+
+Setup could not be completed
+Không thể hoàn tất thiết lập
+
+Configuration preview
+Xem trước cấu hình
+
+Only the Headroom entry is shown. Existing client settings are not displayed. Merge this snippet rather than replacing the whole file.
+Chỉ hiển thị mục Headroom, không hiển thị thiết lập hiện có của ứng dụng. Gộp đoạn này thay vì thay thế toàn bộ tệp.
+
+Copy configuration
+Sao chép cấu hình
+
+Copy setup command
+Sao chép lệnh thiết lập
+
+Copy launch command
+Sao chép lệnh khởi chạy
+
+Back to settings
+Về cài đặt
+
+Testing connection…
+Đang kiểm tra kết nối…
+
+Reviewing configuration…
+Đang xem xét cấu hình…
+
+Saving configuration…
+Đang lưu cấu hình…
+
+Cancel test
+Hủy kiểm tra
+
+Test connection
+Kiểm tra kết nối
+
+Review configuration
+Xem lại cấu hình
+
+Create a new client configuration file.
+Tạo tệp cấu hình mới cho ứng dụng AI.
+
+Add only the Headroom entry to the existing configuration.
+Chỉ thêm mục Headroom vào cấu hình hiện có.
+
+Update the existing Headroom launch command and arguments; keep other settings.
+Cập nhật lệnh khởi chạy và tham số của mục Headroom hiện có; giữ nguyên thiết lập khác.
+
+The selected client already has this exact Headroom configuration.
+Ứng dụng đã có đúng cấu hình Headroom này.
+
+Project folder
+Thư mục dự án
+
+Sound library (read only)
+Kho tiếng (chỉ đọc)
+
+The original file will be backed up before any change. Close the AI client first to avoid concurrent edits.
+Tệp gốc sẽ được sao lưu trước mọi thay đổi. Hãy đóng ứng dụng AI trước để tránh chỉnh sửa đồng thời.
+
+Applying grants this client access to the selected project folder through Headroom MCP. Nothing runs until the client starts the server.
+Áp dụng sẽ cấp cho ứng dụng AI quyền truy cập thư mục dự án đã chọn qua Headroom MCP. Không có gì chạy đến khi ứng dụng khởi chạy máy chủ.
+
+Done
+Xong
+
+Apply configuration
+Áp dụng cấu hình
+
+Executable
+Tệp thực thi
+
+AI / MCP
+AI / MCP
+
+Configure a local AI client for Headroom project tools. The companion runs only while the client uses it.
+Thiết lập ứng dụng AI cục bộ để dùng công cụ dự án Headroom. Chương trình MCP chỉ chạy khi ứng dụng AI kết nối.
+
+Companion version differs from Headroom. Update both from the same package.
+Phiên bản MCP khác với Headroom. Hãy cập nhật cả hai từ cùng một gói cài.

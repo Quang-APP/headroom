@@ -1,8 +1,26 @@
 # Headroom MCP (local, on demand)
 
-Headroom 0.2.1 includes **headroom-mcp**, a standalone Rust Model Context Protocol server. It opens and edits the same versioned .headroom project format as the desktop app, and renders through the same offline native engine and DSP. It is not a service: no HTTP server, listening socket, audio device, GUI, microphone, file watcher, startup task, or automatic scanning. The MCP host launches the executable over stdin/stdout; its process waits without polling, starts rendering/media workers only on explicit requests, and exits when the host closes stdin. Hosts may start it at session launch rather than on the first call.
+Headroom 0.2.3 includes **headroom-mcp**, a standalone Rust Model Context Protocol server. It opens and edits the same versioned .headroom project format as the desktop app, and renders through the same offline native engine and DSP. It is not a service: no HTTP server, listening socket, audio device, GUI, microphone, file watcher, startup task, or automatic scanning. The MCP host launches the executable over stdin/stdout; its process waits without polling, starts rendering/media workers only on explicit requests, and exits when the host closes stdin. Hosts may start it at session launch rather than on the first call.
 
-## Install and configure
+## Connect from Headroom (recommended)
+
+1. Install Headroom and its companion executable from the same release. In Headroom, open **Settings → AI / MCP → Connect to AI**, or choose **Connect to AI** in the menu.
+2. Explicitly choose the project folder the agent may read/write (or use the current project's folder). Optionally allow read-only access to your installed sound library. Select a local AI client.
+3. **Test connection** launches the exact companion with the selected arguments, checks the MCP handshake and tool list, verifies access scope, and exits. It tests the server, not the client's own connection.
+4. **Review configuration** shows the target file and change; only **Apply configuration** writes it. Existing settings are retained, a uniquely named backup is created before updates, and changes detected after review stop the write. Unrecognized existing Headroom entries, nonstandard JSON/JSONC or TOML layouts, symlinks, and unsafe paths require manual configuration. Copy the displayed snippet and merge it rather than replacing the whole file.
+5. Restart your local AI client and check its MCP tool list. The server remains on demand; the wizard does not start a daemon or use any API key.
+
+| Local client | Configuration target |
+| --- | --- |
+| Codex CLI/local app | `$CODEX_HOME/config.toml` or `~/.codex/config.toml` |
+| Claude Desktop | Linux: `$XDG_CONFIG_HOME/Claude/claude_desktop_config.json` (default `~/.config/Claude/...`); Windows: `%APPDATA%/Claude/claude_desktop_config.json` |
+| Cursor | `~/.cursor/mcp.json` |
+| GitHub Copilot CLI | `$COPILOT_HOME/mcp-config.json` or `~/.copilot/mcp-config.json` |
+| Other clients | Copy generic stdio JSON or command; follow your client's instructions. |
+
+See the current configuration documentation for [Codex](https://learn.chatgpt.com/docs/extend/mcp?surface=cli), [Claude local servers](https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers), [Cursor](https://cursor.com/guides/coding-agent-mcp), and [GitHub Copilot CLI](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference). ChatGPT in a browser cannot launch an executable on your computer directly; use a compatible locally running client. For project-specific VS Code configuration, use the manual instructions in [VS Code MCP configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+
+## Install and configure manually
 
 Linux: download the latest verified package from GitHub Releases, extract it, and run the normal ./install.sh. It places both headroom and headroom-mcp in ~/.local/bin and leaves the existing sounds and projects intact. On Windows the MCP executable is beside headroom.exe. Updating/uninstalling while a Windows client owns the executable may require closing that client first.
 

@@ -23,11 +23,13 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libxkbcommon-dev libwayland-dev libgl1-mesa-dev
       - name: Test audio and sequencing
-        run: cargo test --locked -p dsp -p song -p engine -p headroom-mcp --lib --tests
+        run: cargo test --locked -p dsp -p song -p engine -p headroom-mcp -p headroom-mcp-setup -p headroom --lib --tests
       - name: Build release
         run: cargo build --locked --release -p headroom -p headroom-mcp
       - name: Verify MCP over stdio
         run: python tools/mcp_smoke.py target/release/headroom-mcp${{ runner.os == 'Windows' && '.exe' || '' }}
+      - name: Verify native setup health check
+        run: cargo run --locked --release -p headroom-mcp-setup --example verify -- target/release/headroom-mcp${{ runner.os == 'Windows' && '.exe' || '' }}
       - name: Package and verify Linux installer
         if: runner.os == 'Linux'
         shell: bash
@@ -43,6 +45,7 @@ jobs:
           "$check/home/.local/bin/headroom" --version
           "$check/home/.local/bin/headroom-mcp" --version
           python "$GITHUB_WORKSPACE/tools/mcp_smoke.py" "$check/home/.local/bin/headroom-mcp"
+          cargo run --manifest-path "$GITHUB_WORKSPACE/Cargo.toml" --locked --release -p headroom-mcp-setup --example verify -- "$check/home/.local/bin/headroom-mcp"
       - name: Package Windows preview
         if: runner.os == 'Windows'
         shell: pwsh
@@ -90,4 +93,4 @@ jobs:
           fi
           gh release create "$tag" headroom-*-linux-x86_64.tar.gz SHA256SUMS.txt \
             --target "$GITHUB_SHA" --latest --title "Headroom $version (Linux)" \
-            --notes "Verified Linux x86_64 installer. Extract the archive and run ./install.sh as your normal user. Includes the on-demand local Headroom MCP server and configuration guide (MCP.md). Existing sound libraries are retained; additional sounds and plugins are not bundled in this build."
+            --notes "Verified Linux x86_64 installer. Extract the archive and run ./install.sh as your normal user. Includes the on-demand local Headroom MCP server, native Connect to AI setup wizard, and configuration guide (MCP.md). Existing sound libraries are retained; additional sounds and plugins are not bundled in this build."

@@ -6,6 +6,7 @@ pub mod dialogs;
 pub mod icons;
 pub mod keys;
 pub mod mixer;
+pub mod mcp;
 pub mod motion;
 pub mod playlist;
 pub mod rackview;
