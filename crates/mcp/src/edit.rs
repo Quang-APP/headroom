@@ -600,8 +600,8 @@ fn one(s: &mut Song, e: Edit, scope: &Scope, a: &mut HashMap<String, Id>) -> Res
         } => {
             let p = scope.asset(&path)?;
             scope.check_audio(&p)?;
-            let sample = engine::files::read_bounded(&p, scope.max_seconds)?;
-            let secs = sample.l.len() as f32 / sample.sr;
+            let sample = engine::files::scan_bounded(&p, scope.max_seconds, |_,_,_,_|Ok(()))?;
+            let secs = sample.frames as f32 / sample.sr as f32;
             if !secs.is_finite() || secs <= 0. || secs > scope.max_seconds as f32 {
                 return Err("Audio duration exceeds configured limit".into());
             }

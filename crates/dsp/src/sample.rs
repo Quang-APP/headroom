@@ -18,7 +18,21 @@ impl Sample {
     /// Between two frames. Good for notes near their own pitch.
     #[inline] pub fn at(&self, p: f64) -> [f32; 2] {
         let i = p.floor(); let f = (p - i) as f32; let i = i as isize;
-        if !self.small.is_empty() { let s = &self.small; if i < 1 || i as usize + 2 >= s.len() { return [0.0; 2]; } let s = &s[i as usize - 1..i as usize + 3]; let g = |c: usize| hermite(s[0][c] as f32, s[1][c] as f32, s[2][c] as f32, s[3][c] as f32, f) * (1.0 / 32767.0); return [g(0), g(1)]; }
+        if !self.small.is_empty() {
+            let s = &self.small;
+            // Preserve the same zero-padded interpolation as float samples at
+            // the beginning/end. The interior fast path remains unchanged.
+            if i >= 1 && i as usize + 2 < s.len() {
+                let s = &s[i as usize - 1..i as usize + 3];
+                let g = |c: usize| hermite(s[0][c] as f32, s[1][c] as f32, s[2][c] as f32, s[3][c] as f32, f) * (1.0 / 32767.0);
+                return [g(0), g(1)];
+            }
+            let g = |c: usize| {
+                let tap = |k: isize| s.get(k as usize).map_or(0.0, |v| v[c] as f32);
+                hermite(tap(i - 1), tap(i), tap(i + 1), tap(i + 2), f) * (1.0 / 32767.0)
+            };
+            return [g(0), g(1)];
+        }
         let g = |v: &[f32]| if i >= 1 && (i as usize) + 2 < v.len() { let s = &v[i as usize - 1..i as usize + 3]; hermite(s[0], s[1], s[2], s[3], f) } else { hermite(Self::tap(v, i - 1), Self::tap(v, i), Self::tap(v, i + 1), Self::tap(v, i + 2), f) };
         let a = g(&self.l); [a, if self.r.is_empty() { a } else { g(&self.r) }]
     }
@@ -27,7 +41,24 @@ impl Sample {
         let t = sinc(); let i = p.floor(); let f = (p - i) as f32; let i = i as isize;
         let cut = if step > 1.02 { ((step - 1.0) * 3.0) as usize + 1 } else { 0 }.min(CUTS - 1); let q = f * PHASES as f32; let k = (q as usize).min(PHASES - 1); let h = q - k as f32;
         let (a, b) = (&t[cut][k], &t[cut][k + 1]); let (mut x, mut y) = (0.0, 0.0);
-        let st = i - 7; if !self.small.is_empty() { if st < 0 || st as usize + 16 > self.small.len() { return [0.0; 2]; } let s = &self.small[st as usize..st as usize + 16]; for j in 0..16 { let w = a[j] + (b[j] - a[j]) * h; x += s[j][0] as f32 * w; y += s[j][1] as f32 * w; } return [x * (1.0 / 32767.0), y * (1.0 / 32767.0)]; } let mono = self.r.is_empty();
+        let st = i - 7;
+        if !self.small.is_empty() {
+            if st >= 0 && st as usize + 16 <= self.small.len() {
+                let s = &self.small[st as usize..st as usize + 16];
+                for j in 0..16 { let w = a[j] + (b[j] - a[j]) * h; x += s[j][0] as f32 * w; y += s[j][1] as f32 * w; }
+            } else {
+                // The kernel can partially overlap the recording. Padding
+                // missing taps with zero avoids chopping valid edge audio.
+                for j in 0..16 {
+                    if let Some(s) = self.small.get((st + j as isize) as usize) {
+                        let w = a[j] + (b[j] - a[j]) * h;
+                        x += s[0] as f32 * w; y += s[1] as f32 * w;
+                    }
+                }
+            }
+            return [x * (1.0 / 32767.0), y * (1.0 / 32767.0)];
+        }
+        let mono = self.r.is_empty();
         if st >= 0 && st as usize + 16 <= self.l.len() { let st = st as usize; let s = &self.l[st..st + 16]; for j in 0..16 { let w = a[j] + (b[j] - a[j]) * h; x += s[j] * w; } if !mono { let s = &self.r[st..st + 16]; for j in 0..16 { let w = a[j] + (b[j] - a[j]) * h; y += s[j] * w; } } }
         else { for j in 0..16 { let w = a[j] + (b[j] - a[j]) * h; x += Self::tap(&self.l, st + j as isize) * w; if !mono { y += Self::tap(&self.r, st + j as isize) * w; } } }
         [x, if mono { x } else { y }]
@@ -72,6 +103,24 @@ mod test {
         let sr = 48000.0; let s = Sample { sr, l: (0..48000).map(|i| (i as f32 * 1000.0 / sr * std::f32::consts::TAU).sin()).collect(), ..Default::default() };
         let mut worst = 0.0f32; for i in 1000..2000 { let p = i as f64 * 1.37 + 0.21; let want = (p as f32 * 1000.0 / sr * std::f32::consts::TAU).sin(); worst = worst.max((s.sinc(p, 1.0)[0] - want).abs()).max((s.at(p)[0] - want).abs()); }
         assert!(worst < 0.01, "{worst}");
+    }
+    #[test] fn packed_reads_boundaries_like_float() {
+        // Deliberately nonzero boundaries, both channels, fractional/retuned
+        // reads, and samples shorter than the interpolation kernel.
+        for n in [1, 3, 10, 32, 101] {
+            let s = Sample { sr: 48000.0,
+                l: (0..n).map(|i| 0.6 * (i as f32 * 0.13).cos()).collect(),
+                r: (0..n).map(|i| -0.4 * (i as f32 * 0.1).cos()).collect(), ..Default::default() };
+            let mut packed = s.clone(); packed.pack();
+            for j in -32..(n as i32 * 4 + 32) {
+                let p = j as f64 / 4.0;
+                for (a,b) in [(s.at(p), packed.at(p)), (s.sinc(p, 0.63),packed.sinc(p, 0.63)),
+                    (s.sinc(p, 1.75),packed.sinc(p, 1.75))] {
+                    for c in 0..2 { assert!((a[c]-b[c]).abs() < 0.0001,
+                        "packed edge n={n} p={p} c={c}: float={} packed={}", a[c],b[c]); }
+                }
+            }
+        }
     }
     #[test] fn finds_hits() {
         let sr = 48000.0; let mut l = vec![0.0; 96000]; let mut r = Rng::new(1); for h in 0..8 { for i in 0..4000 { l[h * 12000 + i] = r.both() * (-(i as f32) / 900.0).exp(); } }

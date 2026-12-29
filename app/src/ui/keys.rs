@@ -7,7 +7,7 @@ use song::*;
 const LOW: &[K] = &[K::Z, K::S, K::X, K::D, K::C, K::V, K::G, K::B, K::H, K::N, K::J, K::M, K::Comma, K::L, K::Period, K::Semicolon, K::Slash];
 const HIGH: &[K] = &[K::Q, K::Num2, K::W, K::Num3, K::E, K::R, K::Num5, K::T, K::Num6, K::Y, K::Num7, K::U, K::I, K::Num9, K::O, K::Num0, K::P];
 pub fn hear(ctx: &egui::Context, st: &mut Studio) {
-    let typing = ctx.egui_wants_keyboard_input(); let (ev, focused) = ctx.input(|i| (i.events.clone(), i.focused));
+    let typing = ctx.egui_wants_keyboard_input() || egui::Popup::is_any_open(ctx); let (ev, focused) = ctx.input(|i| (i.events.clone(), i.focused));
     if !focused || typing { let all: Vec<_> = st.held.drain().collect(); for (_, (c, k)) in all { st.note_off(c, k); } if typing { return; } }
     let hit = |k: K, m: M| ctx.input_mut(|i| i.consume_key(m, k)); let cs = M::COMMAND | M::SHIFT;
     if hit(K::Escape, M::NONE) { if st.asked.is_some() { st.asked = None; } else if !st.picked.is_empty() || !st.clips.is_empty() { st.picked.clear(); st.clips.clear(); } else if let Some(p) = st.panels.pop() { st.act(Act::Close(p.id)); } }

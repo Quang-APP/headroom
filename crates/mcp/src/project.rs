@@ -2,6 +2,7 @@
 use crate::{
     edit::{self, Edit, Result},
     paths::{self, Scope, Staging},
+    measure,
 };
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -277,7 +278,7 @@ impl Session {
         Ok(json!({"closed":true}))
     }
     pub fn info(&self) -> Value {
-        json!({"version":env!("CARGO_PKG_VERSION"),"file_version":VERSION,"ticks_per_quarter":PPQ,"sixteenth_ticks":STEP,"master_track_id":MASTER,"roots":self.scope.roots(),"library":self.scope.library,"maximum_render_seconds":self.scope.max_seconds,"project_open":self.state.is_some(),"transport":"stdio","live_audio":false,"external_plugin_execution":false,"workflow":["project_create or project_open","project_inspect / device_catalog","edit with current revision","project_validate","project_render (analysis or export)","project_save"]})
+        json!({"version":env!("CARGO_PKG_VERSION"),"file_version":VERSION,"ticks_per_quarter":PPQ,"sixteenth_ticks":STEP,"master_track_id":MASTER,"roots":self.scope.roots(),"library":self.scope.library,"maximum_render_seconds":self.scope.max_seconds,"maximum_decoded_mib":self.scope.max_decoded_mib,"project_open":self.state.is_some(),"transport":"stdio","live_audio":false,"external_plugin_execution":false,"workflow":["project_create or project_open","project_inspect / device_catalog","edit with current revision","project_validate","project_render (analysis or export)","project_save"]})
     }
     pub fn summary(&self) -> Result<Value> {
         let st = self.state()?;
@@ -639,7 +640,7 @@ impl Session {
         let f = self.scope.asset(&p.path)?;
         let size = std::fs::metadata(&f).map_err(|e| e.to_string())?.len();
         if paths::ext(&f).eq_ignore_ascii_case("sf2") {
-            let list = engine::files::Sf2::open(&f)?.list();
+            let list = engine::files::sf2_presets(&f)?;
             let lim = p.limit.unwrap_or(60).clamp(1, 200);
             return Ok(
                 json!({"path":f,"bytes":size,"preset_count":list.len(),"presets":list.iter().skip(p.offset).take(lim).map(|(b,q,n)|json!({"bank":b,"preset":q,"name":n})).collect::<Vec<_>>(),"next_offset":if p.offset.saturating_add(lim)<list.len(){Some(p.offset+lim)}else{None}}),
@@ -651,19 +652,13 @@ impl Session {
             );
         }
         self.scope.check_audio(&f)?;
-        let sample = engine::files::read_bounded(&f, self.scope.max_seconds)?;
-        let right = if sample.r.is_empty() {
-            &sample.l
-        } else {
-            &sample.r
-        };
-        let mut result = measure(&sample.l, right, sample.sr as u32);
+        let (mut result, info) = measure::asset(&f, self.scope.max_seconds)?;
         result["path"] = json!(f);
         result["bytes"] = json!(size);
-        result["channels"] = json!(if sample.r.is_empty() { 1 } else { 2 });
-        result["root_key"] = json!(sample.root);
-        result["tempo"] = json!(sample.tempo);
-        result["loop_frames"] = json!(sample.lp);
+        result["channels"] = json!(if info.stereo { 2 } else { 1 });
+        result["root_key"] = json!(info.root);
+        result["tempo"] = json!(info.tempo);
+        result["loop_frames"] = json!(info.lp);
         Ok(result)
     }
     pub fn render(&self, p: Render, cancel: &AtomicBool) -> Result<Value> {
@@ -741,6 +736,8 @@ impl Session {
             check: Arc::new(move |p| scope.asset_path(p)),
             max_seconds: self.scope.max_seconds,
             errors: errors.clone(),
+            decoded_bytes: Default::default(),
+            decoded_limit:self.scope.max_decoded_mib*1024*1024,
         };
         let start = Instant::now();
         let deadline =
@@ -763,49 +760,36 @@ impl Session {
                 c.inst.sound = self.scope.asset_name(&c.inst.sound)?;
             }
         }
-        let out = engine::render::render_limited(
-            &for_render,
-            &want,
-            self.scope.engine_roots(),
-            Arc::new(engine::build::Nobody),
-            (self.scope.max_seconds as usize * rate as usize).saturating_add(128),
-            Some(guard),
-            &mut |_| !cancel.load(Ordering::Relaxed) && start.elapsed() < deadline,
-        );
-        let err = errors.lock().unwrap();
-        if !err.is_empty() {
-            return Err(format!(
-                "Native render failed to load media: {}",
-                err.join("; ")
-            ));
+        let max_frames=(self.scope.max_seconds as usize * rate as usize).saturating_add(128);
+        let mut progress=|_:f32|!cancel.load(Ordering::Relaxed)&&start.elapsed()<deadline;
+        let mut preview=None;
+        let mut rendered=None;
+        let mut result;
+        if output.is_none(){
+            let mut spool=measure::Spool::new(rate,p.include_audio_preview)?;
+            let mut failed=None;
+            let count=engine::render::render_stream_limited(&for_render,&want,self.scope.engine_roots(),Arc::new(engine::build::Nobody),max_frames,Some(guard),&mut progress,&mut|l,r|match spool.block(l,r){Ok(())=>true,Err(e)=>{failed=Some(e);false}});
+            let err=errors.lock().unwrap();if !err.is_empty(){return Err(format!("Native render failed to load media: {}",err.join("; ")));}drop(err);
+            if let Some(e)=failed{return Err(e);}
+            count.ok_or_else(||if cancel.load(Ordering::Relaxed){"Render cancelled".to_owned()}else{"Render exceeded the configured frame or time limit".to_owned()})?;
+            let (m,l,r)=spool.finalize(cancel)?;result=m;
+            if p.include_audio_preview{preview=Some((l,r));}
+        }else{
+            let out=engine::render::render_limited(&for_render,&want,self.scope.engine_roots(),Arc::new(engine::build::Nobody),max_frames,Some(guard),&mut progress);
+            let err=errors.lock().unwrap();if !err.is_empty(){return Err(format!("Native render failed to load media: {}",err.join("; ")));}drop(err);
+            let out=out.ok_or_else(||if cancel.load(Ordering::Relaxed){"Render cancelled".to_owned()}else{"Render exceeded the configured frame or time limit".to_owned()})?;
+            if out.l.iter().chain(&out.r).any(|x|!x.is_finite()){return Err("Native render produced non-finite audio; inspect device and routing settings".into());}
+            result=measure::full(&out.l,&out.r,out.sr);
+            if p.include_audio_preview{let n=out.l.len().min(rate as usize*4);preview=Some((out.l[..n].to_vec(),out.r[..n].to_vec()));}
+            rendered=Some(out);
         }
-        drop(err);
-        let out = out.ok_or_else(|| {
-            if cancel.load(Ordering::Relaxed) {
-                "Render cancelled".to_owned()
-            } else {
-                "Render exceeded the configured frame or time limit".to_owned()
-            }
-        })?;
-        if out.l.iter().chain(&out.r).any(|x| !x.is_finite()) {
-            return Err(
-                "Native render produced non-finite audio; inspect device and routing settings"
-                    .into(),
-            );
-        }
-        let mut result = measure(&out.l, &out.r, out.sr);
-        result["revision"] = json!(st.revision);
-        result["range_ticks"] = json!([begin, end]);
-        result["render_elapsed_seconds"] = json!(start.elapsed().as_secs_f64());
-        if cancel.load(Ordering::Relaxed) {
-            return Err("Render cancelled before export".into());
-        }
-        if p.include_audio_preview {
-            result["audio_preview_base64"] = json!(preview_wav(&out.l, &out.r, out.sr));
-            result["audio_preview_seconds"] =
-                json!((out.l.len().min(out.sr as usize * 4)) as f64 / out.sr as f64);
-        }
+        result["revision"]=json!(st.revision);
+        result["range_ticks"]=json!([begin,end]);
+        result["render_elapsed_seconds"]=json!(start.elapsed().as_secs_f64());
+        if cancel.load(Ordering::Relaxed){return Err("Render cancelled before export".into());}
+        if let Some((l,r))=preview{result["audio_preview_base64"]=json!(preview_wav(&l,&r,rate));result["audio_preview_seconds"]=json!(l.len()as f64/rate as f64);}
         if let Some(path) = output {
+            let out=rendered.ok_or("Missing render output")?;
             let stage = Staging::new(&path)?;
             let tmp = stage.file(&path);
             engine::files::write(&tmp, &out.l, &out.r, out.sr, kind)?;
@@ -862,49 +846,6 @@ pub fn catalog(p: Catalog) -> Result<Value> {
 }
 pub fn theory() -> Value {
     json!({"roots":song::theory::ROOTS,"scales":song::theory::SCALES.iter().enumerate().map(|(i,(n,intervals,help))|json!({"id":i,"name":n,"intervals":intervals,"help":help})).collect::<Vec<_>>(),"chords":song::theory::CHORDS.iter().map(|(n,intervals)|json!({"name":n,"intervals":intervals})).collect::<Vec<_>>(),"ticks_per_quarter":PPQ,"sixteenth_ticks":STEP})
-}
-fn measure(l: &[f32], r: &[f32], sr: u32) -> Value {
-    let n = l.len().min(r.len());
-    let (lufs, peak) = engine::render::loudness(&l[..n], &r[..n], sr as f32);
-    let mut energy = 0f64;
-    let mut el = 0f64;
-    let mut er = 0f64;
-    let mut xy = 0f64;
-    let mut clipped = 0usize;
-    let mut nonfinite = 0usize;
-    for (&a, &b) in l.iter().zip(r) {
-        let (a, b) = (a as f64, b as f64);
-        if !a.is_finite() || !b.is_finite() {
-            nonfinite += 1;
-            continue;
-        }
-        el += a * a;
-        er += b * b;
-        xy += a * b;
-        energy += a * a + b * b;
-        if a.abs() > 1. || b.abs() > 1. {
-            clipped += 1
-        }
-    }
-    let db = |x: f64| 20. * x.max(1e-9).log10();
-    let rms = db((energy / (n.max(1) * 2) as f64).sqrt());
-    let corr = if el > 0. && er > 0. {
-        (xy / (el * er).sqrt()).clamp(-1., 1.)
-    } else {
-        0.
-    };
-    let hop = n.div_ceil(64).max(1);
-    let waveform: Vec<_> = l[..n]
-        .chunks(hop)
-        .zip(r[..n].chunks(hop))
-        .map(|(a, b)| {
-            let (min, max) = a.iter().zip(b).fold((0f32, 0f32), |(mn, mx), (&x, &y)| {
-                (mn.min(x).min(y), mx.max(x).max(y))
-            });
-            [min, max]
-        })
-        .collect();
-    json!({"frames":n,"duration_seconds":n as f64/sr as f64,"sample_rate":sr,"integrated_lufs":lufs,"sample_peak_dbfs":peak,"rms_dbfs":rms,"crest_factor_db":peak as f64-rms,"over_full_scale_frames":clipped,"nonfinite_frames":nonfinite,"stereo_correlation":corr,"waveform_min_max":waveform,"silent":energy<1e-12,"note":"Peak is sample peak, not oversampled true peak. Integer/codec exports can clip when frames exceed full scale."})
 }
 
 fn preview_wav(l: &[f32], r: &[f32], sr: u32) -> String {

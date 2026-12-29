@@ -15,9 +15,10 @@ pub struct Scope {
     pub library: Option<PathBuf>,
     pub project_dir: PathBuf,
     pub max_seconds: u32,
+    pub max_decoded_mib: usize,
 }
 impl Scope {
-    pub fn new(roots: Vec<PathBuf>, library: Option<PathBuf>, max_seconds: u32) -> Result<Self> {
+    pub fn new(roots: Vec<PathBuf>, library: Option<PathBuf>, max_seconds: u32, max_decoded_mib:usize) -> Result<Self> {
         if roots.is_empty() {
             return Err(
                 "At least one --root DIRECTORY is required; use an explicit project workspace"
@@ -31,6 +32,7 @@ impl Scope {
             roots,
             library,
             max_seconds,
+            max_decoded_mib,
         })
     }
     pub fn roots(&self) -> &[PathBuf] {

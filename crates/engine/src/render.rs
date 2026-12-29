@@ -14,18 +14,48 @@ pub fn render(s: &Song, w: &Want, roots: Roots, host: Arc<dyn Host>, tell: &mut 
 }
 /// Like render, but aborts before collecting more than max_frames (used by untrusted MCP requests).
 pub fn render_limited(s: &Song, w: &Want, roots: Roots, host: Arc<dyn Host>, max_frames: usize, guard: Option<crate::files::MediaGuard>, tell: &mut dyn FnMut(f32) -> bool) -> Option<Out> {
-    let mut s = s.clone(); s.round = None; if let Some(t) = w.only { for x in &mut s.tracks { let on = x.id == t; if x.solo != on { Arc::make_mut(x).solo = on; } } }
-    let threads = std::thread::available_parallelism().map_or(2, |n| n.get()).saturating_sub(1).min(7); let threads = std::env::var("HEADROOM_THREADS").ok().and_then(|t| t.parse().ok()).unwrap_or(threads).min(7);
-    let (mut e, mut c) = Engine::new_guarded(w.sr as f32, threads, roots, host, true, || {}, guard.clone()); c.offline = true; c.loop_song = false; e.sync(&s, w.mode); let (a, b) = w.part.unwrap_or((0, match w.mode { Mode::Song => s.len(), Mode::Pattern(p) => s.pattern(p).map_or(0, |p| p.len(s.bar())) }));
-    e.seek(a as f64); e.play(true); let (mut l, mut r) = ([0.0f32; 128], [0.0f32; 128]); let mut o = Out { l: vec![], r: vec![], sr: w.sr }; c.render(&mut l[..0], &mut r[..0], None); let mut skip = c.latency(); let mut ended = false; let mut left = (w.tail * w.sr as f32) as usize; let mut n = 0u32;
-    loop {
-        if o.l.len().saturating_add(128) > max_frames || guard.as_ref().is_some_and(|g| !g.errors.lock().unwrap().is_empty()) { return None; }
-        c.render(&mut l, &mut r, None); let k = skip.min(128); skip -= k; o.l.extend_from_slice(&l[k..]); o.r.extend_from_slice(&r[k..]);
-        if !ended && c.shared.now() >= b as f64 - 1.0 { ended = true; e.play(false); left += skip; } if ended { if left < 128 { break; } left -= 128; if l.iter().chain(&r).all(|x| x.abs() < 2e-5) && c.latency() == 0 { break; } }
-        n += 1; if n % 256 == 0 { e.tick(); if !tell(((c.shared.now() - a as f64) / (b - a).max(1) as f64).clamp(0.0, 1.0) as f32) { return None; } }
+    let mut o=Out{l:vec![],r:vec![],sr:w.sr};
+    // A nominal reservation avoids the power-of-two capacity jump for long PCM
+    // exports. The actual frame limit still handles tempo automation and tails.
+    if max_frames!=usize::MAX {
+        let (a,b)=w.part.unwrap_or((0,match w.mode{Mode::Song=>s.len(),Mode::Pattern(p)=>s.pattern(p).map_or(0,|p|p.len(s.bar()))}));
+        let seconds=(b-a).max(0)as f64/PPQ as f64*60./s.tempo as f64+w.tail as f64;
+        if seconds.is_finite(){let n=((seconds*w.sr as f64).ceil()as usize).saturating_add(128).min(max_frames);o.l.try_reserve_exact(n).ok()?;o.r.try_reserve_exact(n).ok()?;}
     }
-    // The very end fades to nothing.
-    let m = o.l.len(); let f = (w.sr as usize / 50).min(m); for i in 0..f { let g = i as f32 / f as f32; o.l[m - 1 - i] *= g; o.r[m - 1 - i] *= g; } Some(o)
+    render_raw(s,w,roots,host,max_frames,guard,tell,&mut|l,r| {o.l.extend_from_slice(l);o.r.extend_from_slice(r);true})?;
+    let m=o.l.len();let f=(w.sr as usize/50).min(m);for i in 0..f{let g=i as f32/f as f32;o.l[m-1-i]*=g;o.r[m-1-i]*=g;}
+    Some(o)
+}
+/// Stream precisely the same samples as render_limited, including its final
+/// 20-ms fade. Hold only that tail, not the whole stereo PCM in memory.
+pub fn render_stream_limited(s:&Song,w:&Want,roots:Roots,host:Arc<dyn Host>,max_frames:usize,guard:Option<crate::files::MediaGuard>,tell:&mut dyn FnMut(f32)->bool,emit:&mut dyn FnMut(&[f32],&[f32])->bool)->Option<usize>{
+    use std::collections::VecDeque;
+    let fade=w.sr as usize/50;
+    let mut pending=VecDeque::<(f32,f32)>::with_capacity(fade.saturating_add(128));
+    let count=render_raw(s,w,roots,host,max_frames,guard,tell,&mut|l,r|{
+        let mut old_l=[0f32;128];let mut old_r=[0f32;128];let mut n=0;
+        for (&a,&b) in l.iter().zip(r){pending.push_back((a,b));if pending.len()>fade{let (x,y)=pending.pop_front().unwrap();old_l[n]=x;old_r[n]=y;n+=1;}}
+        n==0||emit(&old_l[..n],&old_r[..n])
+    })?;
+    let f=pending.len();let mut end_l=[0f32;128];let mut end_r=[0f32;128];let mut n=0;
+    for (i,(a,b)) in pending.into_iter().enumerate(){let g=(f-1-i)as f32/f as f32;end_l[n]=a*g;end_r[n]=b*g;n+=1;if n==128{if !emit(&end_l,&end_r){return None;}n=0;}}
+    if n>0&&!emit(&end_l[..n],&end_r[..n]){return None;}
+    Some(count)
+}
+/// Shared native DSP block loop; output sinks decide how to retain/stream audio.
+fn render_raw(s:&Song,w:&Want,roots:Roots,host:Arc<dyn Host>,max_frames:usize,guard:Option<crate::files::MediaGuard>,tell:&mut dyn FnMut(f32)->bool,emit:&mut dyn FnMut(&[f32],&[f32])->bool)->Option<usize>{
+    if !tell(0.){return None;}
+    let mut s=s.clone();s.round=None;if let Some(t)=w.only{for x in &mut s.tracks{let on=x.id==t;if x.solo!=on{Arc::make_mut(x).solo=on;}}}
+    let threads=std::thread::available_parallelism().map_or(2,|n|n.get()).saturating_sub(1).min(7);let threads=std::env::var("HEADROOM_THREADS").ok().and_then(|t|t.parse().ok()).unwrap_or(threads).min(7);
+    let (mut e,mut c)=Engine::new_guarded(w.sr as f32,threads,roots,host,true,||{},guard.clone());c.offline=true;c.loop_song=false;e.sync(&s,w.mode);let(a,b)=w.part.unwrap_or((0,match w.mode{Mode::Song=>s.len(),Mode::Pattern(p)=>s.pattern(p).map_or(0,|p|p.len(s.bar()))}));
+    e.seek(a as f64);e.play(true);let(mut l,mut r)=([0f32;128],[0f32;128]);let mut frames=0usize;c.render(&mut l[..0],&mut r[..0],None);let mut skip=c.latency();let mut ended=false;let mut left=(w.tail*w.sr as f32)as usize;let mut n=0u32;
+    loop{
+        if frames.saturating_add(128)>max_frames||guard.as_ref().is_some_and(|g|!g.errors.lock().unwrap().is_empty()){return None;}
+        c.render(&mut l,&mut r,None);let k=skip.min(128);skip-=k;if !emit(&l[k..],&r[k..]){return None;}frames+=128-k;
+        if !ended&&c.shared.now()>=b as f64-1.{ended=true;e.play(false);left+=skip;}if ended{if left<128{break;}left-=128;if l.iter().chain(&r).all(|x|x.abs()<2e-5)&&c.latency()==0{break;}}
+        n+=1;if n%256==0{e.tick();if !tell(((c.shared.now()-a as f64)/(b-a).max(1)as f64).clamp(0.,1.)as f32){return None;}}
+    }
+    Some(frames)
 }
 /// Loudness as people hear it (ITU BS.1770), and the highest peak in dB.
 pub fn loudness(l: &[f32], r: &[f32], sr: f32) -> (f32, f32) {

@@ -1,5 +1,6 @@
 //! Lightweight, local-only MCP stdio server. No GUI, audio device, port or worker until explicitly requested.
 mod edit;
+mod measure;
 mod paths;
 #[path = "../../../app/src/presets.rs"]
 mod presets;
@@ -300,6 +301,7 @@ fn serve(mut session: Session) -> io::Result<()> {
                                         std::panic::catch_unwind(std::panic::AssertUnwindSafe(||dispatch(&mut session,name,p,&cancel))).unwrap_or_else(|_|Err("Native operation failed unexpectedly; inspect project state before retrying".into()))
                                     };
                                     pending.lock().unwrap().remove(&key);
+                                    if matches!(name,"headroom_asset_inspect"|"headroom_project_render"|"headroom_edit"|"headroom_project_close"){reclaim_unused_heap();}
                                     tool_result(id, r, &version)
                                 }
                             } else {
@@ -330,7 +332,7 @@ fn serve(mut session: Session) -> io::Result<()> {
 }
 fn help() {
     println!(
-        "headroom-mcp {}\nLocal Headroom Model Context Protocol server (stdio only).\n\nUsage: headroom-mcp --root DIRECTORY [--root DIRECTORY ...] [--library DIRECTORY] [--max-render-seconds 120]\n\nRoots must already exist. Only project paths inside --root are writable.\nLibrary is optional read-only media. The server starts no GUI/audio/network services,\nwaits on stdin while idle, and exits on client EOF. Configure the host to launch it.\n--max-render-seconds accepts 1..600; applies to media too.\n--version and --help exit immediately.",
+        "headroom-mcp {}\nLocal Headroom Model Context Protocol server (stdio only).\n\nUsage: headroom-mcp --root DIRECTORY [--root DIRECTORY ...] [--library DIRECTORY] [--max-render-seconds 120] [--max-decoded-mib 256]\n\nRoots must already exist. Only project paths inside --root are writable.\nLibrary is optional read-only media. The server starts no GUI/audio/network services,\nwaits on stdin while idle, and exits on client EOF. Configure the host to launch it.\n--max-render-seconds accepts 1..600; applies to media too.\n--max-decoded-mib accepts 64..4096; bounds estimated decoded source/transform PCM per render.\n--version and --help exit immediately.",
         env!("CARGO_PKG_VERSION")
     )
 }
@@ -339,6 +341,7 @@ fn run() -> edit::Result<()> {
     let mut roots = Vec::new();
     let mut library = None;
     let mut max = 120;
+    let mut decoded_mib=256;
     while let Some(a) = args.next() {
         match a.to_str() {
             Some("--help" | "-h") => {
@@ -367,11 +370,18 @@ fn run() -> edit::Result<()> {
                     .filter(|v| (1..=600).contains(v))
                     .ok_or("--max-render-seconds must be 1..600")?
             }
+            Some("--max-decoded-mib") => {decoded_mib=args.next().and_then(|x|x.to_str()?.parse().ok()).filter(|v|(64..=4096).contains(v)).ok_or("--max-decoded-mib must be 64..4096")?;}
             _ => return Err(format!("Unrecognized argument: {a:?}. See --help.")),
         }
     }
-    let scope = paths::Scope::new(roots, library, max)?;
+    let scope = paths::Scope::new(roots, library, max, decoded_mib)?;
     serve(Session::new(scope)).map_err(|e| e.to_string())
+}
+// Native temporary PCM is already dropped. On GNU/Linux, return free heap
+// pages to the OS after expensive requests rather than retaining allocator RSS.
+fn reclaim_unused_heap(){
+    #[cfg(all(target_os="linux",target_env="gnu"))]
+    unsafe { unsafe extern "C" { fn malloc_trim(pad:usize)->std::ffi::c_int; } let _=malloc_trim(0); }
 }
 fn main() {
     if let Err(e) = run() {

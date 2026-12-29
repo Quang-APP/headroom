@@ -47,10 +47,25 @@ pub const LIMITER: &[P] = &[
     switch("link", "Link sides", true, "Turns both sides down together, so the middle stays in the middle."),
 ];
 const LOOK: usize = 96;
-pub struct Limiter { v: [f32; 4], drive: Smooth, sr: f32, line: [Line; 2], hist: [[f32; 12]; 2], want: [[f32; LOOK]; 2], sum: [f64; 2], held: [[f32; LOOK]; 2], at: usize, env: [f32; 2], view: Arc<View> }
+// Monotonic queue: each gain enters and leaves at most once, and the
+// oldest slot expires before it is reused. Same window minimum as scanning
+// all LOOK entries, with bounded stack storage and no allocations.
+struct LookMin { slots: [(usize, f32); LOOK], head: usize, len: usize }
+impl Default for LookMin { fn default() -> Self { Self { slots: [(0, 1.0); LOOK], head: 0, len: 0 } } }
+impl LookMin {
+    #[inline] fn push(&mut self, at: usize, value: f32) -> f32 {
+        if self.len != 0 && self.slots[self.head].0 == at {
+            self.head = (self.head + 1) % LOOK; self.len -= 1;
+        }
+        while self.len != 0 && self.slots[(self.head + self.len - 1) % LOOK].1 >= value { self.len -= 1; }
+        self.slots[(self.head + self.len) % LOOK] = (at, value); self.len += 1;
+        self.slots[self.head].1
+    }
+}
+pub struct Limiter { v: [f32; 4], drive: Smooth, sr: f32, line: [Line; 2], hist: [[f32; 12]; 2], want: [LookMin; 2], sum: [f64; 2], held: [[f32; LOOK]; 2], at: usize, env: [f32; 2], view: Arc<View> }
 /// What the converter makes between two samples: four points for a gap, worked out from twelve samples.
 fn between() -> &'static [[f32; 12]; 3] { static T: std::sync::OnceLock<[[f32; 12]; 3]> = std::sync::OnceLock::new(); T.get_or_init(|| std::array::from_fn(|k| { let f = (k + 1) as f32 * 0.25; let mut o: [f32; 12] = std::array::from_fn(|i| { let x = i as f32 - 5.0 - f; let px = std::f32::consts::PI * x; let w = 0.5 + 0.5 * (px / 6.5).cos(); px.sin() / px * w }); let s: f32 = o.iter().sum(); for v in &mut o { *v /= s; } o })) }
-impl Limiter { pub fn new(sr: f32) -> Self { between(); Limiter { v: std::array::from_fn(|i| LIMITER[i].def), drive: Smooth::new(1.0), sr, line: [Line::new(256), Line::new(256)], hist: Default::default(), want: [[1.0; LOOK]; 2], sum: [LOOK as f64; 2], held: [[1.0; LOOK]; 2], at: 0, env: [1.0; 2], view: Default::default() } } }
+impl Limiter { pub fn new(sr: f32) -> Self { between(); Limiter { v: std::array::from_fn(|i| LIMITER[i].def), drive: Smooth::new(1.0), sr, line: [Line::new(256), Line::new(256)], hist: Default::default(), want: Default::default(), sum: [LOOK as f64; 2], held: [[1.0; LOOK]; 2], at: 0, env: [1.0; 2], view: Default::default() } } }
 impl Device for Limiter {
     fn set(&mut self, i: usize, v: f32) { self.v[i] = v; self.drive.to(gain(self.v[0]), 960); }
     fn latency(&self) -> usize { LOOK + 6 }
@@ -70,8 +85,7 @@ impl Device for Limiter {
             let mut o = [0.0; 2];
             for c in 0..2 {
                 // The lowest gain needed within the look-ahead, then a moving average as long: it is down in time, always.
-                self.want[c][self.at] = need[c];
-                let mn = self.want[c].iter().fold(1.0f32, |a, b| a.min(*b));
+                let mn = self.want[c].push(self.at, need[c]);
                 self.env[c] = if mn < self.env[c] { mn } else { mn + (self.env[c] - mn) * re };
                 self.sum[c] += self.env[c] as f64 - self.held[c][self.at] as f64; self.held[c][self.at] = self.env[c];
                 let g = (self.sum[c] / LOOK as f64) as f32; low = low.min(g);
@@ -174,4 +188,26 @@ impl Device for Gate {
     }
     fn reset(&mut self) { self.open = false; self.g = 0.0; self.env = 0.0; }
     fn view(&self) -> Option<Arc<View>> { Some(self.view.clone()) }
+}
+
+#[cfg(test)]
+mod look_min_tests {
+    use super::*;
+    #[test]
+    fn sliding_min_matches_reference_for_every_frame() {
+        let mut q = LookMin::default(); let mut ring = [1.0f32; LOOK];
+        let mut rng = Rng::new(7);
+        for i in 0..100_000 {
+            let x = match (i / 200) % 5 {
+                0 => 1.0,
+                1 => (i % 200) as f32 / 200.0,
+                2 => 1.0 - (i % 200) as f32 / 200.0,
+                3 => if i % 7 == 0 { 0.1 } else { 1.0 },
+                _ => rng.both().abs(),
+            };
+            let at = i % LOOK; ring[at] = x;
+            assert_eq!(q.push(at, x), ring.iter().copied().fold(1.0, f32::min));
+            assert!(q.len <= LOOK);
+        }
+    }
 }

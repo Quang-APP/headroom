@@ -15,12 +15,12 @@ pub struct Setup {
     client:Client, discovery:Option<Discovery>, binary:Option<PathBuf>,
     suggestion:Option<PathBuf>, root:Option<PathBuf>, library:Option<PathBuf>, use_library:bool,
     launch:Option<Launch>, launch_error:Option<String>, snippet:String, pending:Option<Plan>,
-    health:Option<Health>, published:Option<Published>, error:Option<String>, worker:Option<Worker>, client_open:bool, details:bool, show_result:bool, fresh:bool,
+    health:Option<Health>, published:Option<Published>, error:Option<String>, worker:Option<Worker>, details:bool, show_result:bool, fresh:bool,
 }
 impl Setup {
     pub fn start(ctx:&egui::Context,suggestion:Option<PathBuf>,library:PathBuf)->Self{
         let library=library.is_dir().then_some(library);
-        let mut s=Self{client:Client::Codex,discovery:None,binary:None,suggestion,root:None,use_library:library.is_some(),library,launch:None,launch_error:None,snippet:String::new(),pending:None,health:None,published:None,error:None,worker:None,client_open:false,details:false,show_result:false,fresh:true};
+        let mut s=Self{client:Client::Codex,discovery:None,binary:None,suggestion,root:None,use_library:library.is_some(),library,launch:None,launch_error:None,snippet:String::new(),pending:None,health:None,published:None,error:None,worker:None,details:false,show_result:false,fresh:true};
         s.refresh(ctx);s
     }
     fn run(&mut self,ctx:&egui::Context,kind:Work,f:impl FnOnce(Arc<AtomicBool>)->Answer+Send+'static){
@@ -110,34 +110,21 @@ fn client_picker(ui: &mut Ui, s: &mut Setup, busy: bool) {
     line(ui, tr("AI client"), |ui| {
         ui.add_enabled_ui(!busy, |ui| {
             let width = ui.available_width().min(300.0);
-            if drop_button_limit(ui, None, client_name(s.client), tr("Choose a local AI client"), width).clicked() {
-                s.client_open = !s.client_open;
+            let b = drop_button_fixed(ui, None, client_name(s.client), tr("Choose a local AI client"), width);
+            if let Some(client) = choice_popup(&b, s.client, &Client::ALL.map(|c| (c, client_name(c)))) {
+                if s.client != client { s.change_client(client); }
             }
         });
     });
-    if s.client_open {
-        // Keep the menu in the scrolling dialog. A popup around the bottom of a small
-        // modal can be covered by that modal's foreground layer.
-        ui.horizontal(|ui| {
-            ui.add_space(156.0);
-            ui.vertical(|ui| {
-                ui.set_max_width(300.0); ui.set_width(300.0);
-                ui.spacing_mut().item_spacing.y = 1.0;
-                ui.add_enabled_ui(!busy,|ui|{
-                    for c in Client::ALL {
-                        if item_on(ui, None, client_name(c), "", s.client == c).clicked() {
-                            s.change_client(c); s.client_open = false;
-                        }
-                    }
-                });
-            });
-        });
-    }
-    if s.client.is_manual() {
-        note(ui, tr("Manual configuration. Copy the snippet below."));
+    // Keep one reserved status row so selecting a client or finishing its
+    // discovery cannot move the dialog header and footer.
+    let message = if s.client.is_manual() {
+        tr("Manual configuration. Copy the snippet below.")
     } else if let Some(d) = s.discovery.as_ref().and_then(|d| d.for_client(s.client)) {
-        if !d.found { note(ui, tr("Client not detected. Install or open it, then refresh.")); }
-    } else { note(ui, tr("Detecting local clients…")); }
+        if d.found { tr("Client detected.") } else { tr("Client not detected. Install or open it, then refresh.") }
+    } else { tr("Detecting local clients…") };
+    ui.add(egui::Label::new(egui::RichText::new(message).font(font(12.0)).color(theme().dim)).truncate());
+
 }
 fn connection(ui: &mut Ui, s: &mut Setup) {
     if let Some(h) = &s.health {

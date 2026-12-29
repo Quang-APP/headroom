@@ -50,7 +50,7 @@ pub struct Studio {
 /// A recording under way.
 struct Tape { l: Vec<f32>, r: Vec<f32>, from: f64 }
 /// Looks for the shortest delay that runs clean.
-pub struct Measure { pub at: usize, pub since: Instant, pub found: Vec<(u32, u32, f32)>, pub real: u32, was: u32 }
+pub struct Measure { pub at: usize, pub since: Instant, pub found: Vec<engine::io::DelayProbe>, start: Option<(u32,u32)>, was: u32 }
 pub const SIZES: [u32; 6] = [32, 64, 128, 256, 512, 1024];
 
 pub fn library_dir() -> PathBuf {
@@ -64,7 +64,7 @@ impl Studio {
     pub fn new() -> Studio {
         let prefs: Prefs = std::fs::read(prefs_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default(); i18n::set(prefs.lang);
         let exe = std::env::current_exe().unwrap_or_else(|_| "headroom".into()); let rack = Rack::new(exe); let lib = library_dir(); *rack.roots.lock().unwrap() = vec![("".into(), lib.clone())];
-        let threads = if prefs.threads > 0 { prefs.threads } else { std::thread::available_parallelism().map_or(2, |n| (n.get() / 2).clamp(1, 7)) }; let frames = prefs.frames;
+        let threads = if prefs.threads > 0 { prefs.threads } else { std::thread::available_parallelism().map_or(1, |n| engine::io::automatic_workers(n.get())) }; let frames = prefs.frames;
         let (engine, core) = Engine::new(48000.0, threads, Roots { library: lib.clone(), song: None }, rack.clone(), false, move || { desk::hurry(frames, 48000); });
         let mut engine = engine; let midi = engine.midi.take().map(engine::midi::Midi::open); let mut song = files::fresh(); let known: scan::Known = std::fs::read(desk::config().join("plugins.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default(); let undo = Undo::new(&song); let (pat, ch) = (song.patterns[0].id, song.channels.first().map_or(0, |c| c.id)); song.name.clear();
         let mut s = Studio { kept: song.clone(), undo, path: None, written: prefs.clone(), engine, line: None, parked: Some(core), trouble: None, rack, known, scanning: None, scan_rx: None, pat, ch, track: MASTER, brush: What::Pattern(pat), tool: Tool::Draw, panels: vec![], picked: HashSet::new(), clips: HashSet::new(), toasts: vec![], jobs: vec![], asked: None, playing: false, recording: false, count: false, lib: Library::new(&lib, &prefs.folders), search: String::new(), cargo: None, touched: None, mail: mpsc::channel(), midi, held: HashMap::new(), down: HashMap::new(), open_notes: HashMap::new(), tape: None, hearing: None, last_vel: 0.8, last_len: STEP, last_clip: 0, board: vec![], clip_board: vec![], retried: Instant::now(), lost: None, autosaved: Instant::now(), dirty_since: None, quit: false, peaks: HashMap::new(), ctx: None, trying: None, wait_try: None, export: Default::default(), touches: HashMap::new(), last_touch: None, edited_at: HashMap::new(), learned: None, started: Instant::now(), measure: None, mcp_setup: None, prefs, song };
@@ -201,14 +201,56 @@ impl Studio {
     pub fn keep_states(&mut self) { let ids: Vec<Id> = self.rack.all().iter().filter(|l| l.reason().is_none()).map(|l| l.id).collect(); for i in ids { self.keep_state(i); } self.edited_at.retain(|k, _| k & FACE != 0); }
     fn autosave(&mut self) { self.autosaved = Instant::now(); self.dirty_since = None; let p = files::autosave_file(); let _ = std::fs::create_dir_all(p.parent().unwrap()); let s = self.song.clone(); let from = self.path.clone(); std::thread::spawn(move || { let _ = files::put(&p, serde_json::to_string(&files::Kept { from, song: s }).unwrap_or_default().as_bytes()); }); }
     fn measuring(&mut self) {
-        let Some(m) = &mut self.measure else { return }; let s = &self.engine.shared; if m.since.elapsed().as_millis() < 400 { s.late.store(0, Relaxed); s.peak_load.set(0.0); return; } if m.since.elapsed().as_millis() < 2900 { return; }
-        let (late, peak) = (s.late.load(Relaxed), s.peak_load.get()); m.found.push((SIZES[m.at], late, peak)); let st = self.line.as_ref().map(|l| l.status().frames).unwrap_or(0); m.real = st; m.at += 1; let n = m.at;
-        if n < SIZES.len() && !(m.found.len() >= 2 && m.found[m.found.len() - 2..].iter().all(|f| f.1 == 0)) { self.prefs.frames = SIZES[n]; self.open_line(); self.measure.as_mut().unwrap().since = Instant::now(); return; }
-        let m = self.measure.take().unwrap(); let best = m.found.iter().find(|f| f.1 == 0 && f.2 < 0.7).map(|f| f.0); self.prefs.frames = best.unwrap_or(m.was.max(256)); self.prefs.good_frames = best; self.open_line(); let ms = self.delay_ms(); match best { Some(f) => self.tell(tr("Runs clean at {f} frames, about {ms} ms from key to sound.").replace("{f}", &f.to_string()).replace("{ms}", &format!("{ms:.1}"))), None => self.tell_bad(tr("No size ran without gaps. Close other programs and measure again.")) } let _ = self.mail.0.send(Mail::Measured(m.found));
+        let Some(m) = &mut self.measure else { return };
+        let s = &self.engine.shared;
+        if m.since.elapsed().as_millis() < 400 { return; }
+        if m.start.is_none() {
+            // Allow the new device time to negotiate. Keep lifetime late
+            // count intact; compare only callbacks in this actual trial.
+            m.start = Some((s.blocks.load(Relaxed), s.late.load(Relaxed)));
+            s.peak_load.set(0.0);
+            m.since = Instant::now();
+            // start remains Some, so next calls must not reset anything.
+            return;
+        }
+        if m.since.elapsed().as_millis() < 2500 { return; }
+        let (blocks, late) = m.start.unwrap();
+        let st = self.line.as_ref().map(|l| l.status()).unwrap_or_default();
+        let probe = engine::io::DelayProbe {
+            requested: SIZES[m.at], actual: st.frames,
+            callbacks: s.blocks.load(Relaxed).wrapping_sub(blocks),
+            late: s.late.load(Relaxed).wrapping_sub(late),
+            peak: s.peak_load.get(), running: st.running,
+        };
+        m.found.push(probe);
+        m.at += 1;
+        let n = m.at;
+        // Don't stop at two silent/no-callback/overloaded tests or host
+        // quantum mismatches. Prefer two genuinely clean negotiated sizes.
+        let ready = m.found.len() >= 2 && m.found[m.found.len()-2..].iter().all(|p|
+            p.clean() && p.requested == p.actual);
+        if n < SIZES.len() && !ready {
+            self.prefs.frames = SIZES[n]; self.open_line();
+            let m = self.measure.as_mut().unwrap(); m.since = Instant::now(); m.start = None;
+            return;
+        }
+        let m = self.measure.take().unwrap();
+        let best = engine::io::shortest_clean(&m.found);
+        self.prefs.frames = best.map_or(m.was, |p| p.requested);
+        self.prefs.good_frames = best.map(|p| p.requested);
+        self.open_line(); let ms = self.delay_ms();
+        match best {
+            Some(p) => self.tell(tr("Runs clean at {f} frames, about {ms} ms from key to sound.").replace("{f}", &p.actual.to_string()).replace("{ms}", &format!("{:.1}", ms.max(p.actual as f32*2.0/48.0)))),
+            None => self.tell_bad(tr("No size ran without gaps. Close other programs and measure again.")),
+        }
+        let _ = self.mail.0.send(Mail::Measured(m.found.iter().map(|p|(p.requested,p.late,p.peak)).collect()));
     }
-    pub fn start_measure(&mut self) { if self.line.is_none() { self.open_line(); } self.measure = Some(Measure { at: 0, since: Instant::now(), found: vec![], real: 0, was: self.prefs.frames }); self.prefs.frames = SIZES[0]; self.open_line(); }
+    pub fn start_measure(&mut self) {
+        if self.line.is_none() { self.open_line(); }
+        self.measure = Some(Measure { at: 0, since: Instant::now(), found: vec![], start: None, was: self.prefs.frames });
+        self.prefs.frames = SIZES[0]; self.open_line();
+    }
 
-    // Files ------------------------------------------------------------------------------------
     pub fn load(&mut self, p: &Path) { match std::fs::read_to_string(p).map_err(|e| e.to_string()).and_then(|s| Song::read(&s)) { Ok(s) => { self.put_song(s, Some(p.into())); self.remember(p); } Err(e) if e == "newer" => self.tell_bad(tr("This song was made with a newer version of the app.")), Err(e) => self.tell_bad(format!("{} {e}", tr("This file can't be opened."))) } }
     pub fn put_song(&mut self, s: Song, path: Option<PathBuf>) { self.hear_stop(); self.play(false); self.engine.send(Cmd::Panic); self.panels.clear(); self.picked.clear(); self.clips.clear(); self.rack.keep(|_| false); self.engine.store.roots.song = path.as_ref().and_then(|p| p.parent().map(Into::into)); self.song = s; self.path = path; self.kept = self.song.clone(); self.undo = Undo::new(&self.song); self.touched = None; self.dirty_since = None; self.pat = self.song.patterns[0].id; self.ch = self.song.channels.first().map_or(0, |c| c.id); self.track = MASTER; self.brush = What::Pattern(self.pat); let m = if self.song.clips.is_empty() { Mode::Pattern(self.pat) } else { Mode::Song }; self.engine.sync(&Song::new(), Mode::Song); self.engine.tick(); self.engine.sync(&self.song, m); self.engine.seek(0.0); }
     fn remember(&mut self, p: &Path) { self.prefs.recent.retain(|r| r != p); self.prefs.recent.insert(0, p.into()); self.prefs.recent.truncate(12); self.prefs.last_dir = p.parent().map(Into::into); }

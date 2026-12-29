@@ -114,10 +114,17 @@ impl Core {
             match input { Some((a, b)) if a.len() >= at + m && b.len() >= at + m => { self.input.l[..m].copy_from_slice(&a[at..at + m]); self.input.r[..m].copy_from_slice(&b[at..at + m]); } _ => { self.input.l[..m].fill(0.0); self.input.r[..m].fill(0.0); } }
             self.block(&mut l[at..at + m], &mut r[at..at + m]); at += m;
         }
-        let s = &self.shared; let have = n as f32 / self.sr; let used = t0.elapsed().as_secs_f32() / have.max(1e-6); self.load += (used - self.load) * 0.05; s.load.set(self.load); if used > s.peak_load.get() { s.peak_load.set(used); } if used > 1.0 && !self.offline { s.late.fetch_add(1, Relaxed); }
+        // A zero-frame call can install a plan, but it is not an audio period.
+        // Meter publication is part of the actual callback, so include it
+        // in deadline timing, especially with the scope visible in the UI.
+        if n == 0 { return; }
+        let s = &self.shared;
+        if let Some(m) = &s.master { m.put(l, r); }
+        s.frames.store(n as u32, Relaxed);
+        let have = n as f32 / self.sr; let used = t0.elapsed().as_secs_f32() / have.max(1e-6); self.load += (used - self.load) * 0.05; s.load.set(self.load); if used > s.peak_load.get() { s.peak_load.set(used); } if used > 1.0 && !self.offline { s.late.fetch_add(1, Relaxed); }
         // Spreading work costs a little by itself, so it is only done when there is enough of it.
         if self.wide { if self.load < 0.06 { self.wide = false; } } else if self.load > 0.14 { self.wide = true; }
-        s.blocks.fetch_add(1, Relaxed); s.frames.store(n as u32, Relaxed); if let Some(m) = &s.master { m.put(l, r); }
+        s.blocks.fetch_add(1, Relaxed);
     }
 
     fn live(&mut self, ch: Id, ev: Ev) {

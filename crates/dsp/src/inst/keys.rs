@@ -17,9 +17,9 @@ pub const PARAMS: &[P] = &[
     p("drive", "Warmth", 0.0, 1.0, 0.0, Lin, Unit::Pct, "Soft saturation."), p("chorus", "Chorus", 0.0, 1.0, 0.0, Lin, Unit::Pct, "Wider and softer."), p("echo", "Echo", 0.0, 1.0, 0.0, Lin, Unit::Pct, "Echoes in time with the song."), p("room", "Room", 0.0, 1.0, 0.12, Lin, Unit::Pct, "Space around the sound."),
     p("glide", "Glide", 0.0, 1.0, 0.0, Pow(2.5), Unit::Secs, "Time to slide from one note to the next."), p("vol", "Volume", -36.0, 18.0, 0.0, Lin, Unit::Db, "Level."),
 ];
-#[derive(Clone, Copy)] struct Voice { on: bool, id: u32, age: u32, reg: u16, key: f32, vel: f32, pos: f64, gl: Glide, env: Env, c: AdsrC, pan: (f32, f32), fine: f32, cutting: bool, cut: f32, lp: [One; 2], a: f32 }
+#[derive(Clone, Copy)] struct Voice { on: bool, id: u32, age: u32, reg: u16, key: f32, vel: f32, pos: f64, gl: Glide, env: Env, c: AdsrC, pan: (f32, f32), fine: f32, cutting: bool, cut: f32, edge_in: f32, lp: [One; 2], a: f32 }
 pub struct Keys { sr: f32, v: [f32; PARAMS.len()], set: Arc<Set>, voices: Vec<Voice>, clock: u32, turn: [u8; 128], rng: Rng, polish: Polish, shelf: [BqS; 2], tone: Bq, bend: f32, last: f32, vol: Smooth, wide: Smooth, down: [(u32, u8, f32); 32] }
-impl Keys { pub fn new(sr: f32) -> Self { sample::warm(); let v = Voice { on: false, id: 0, age: 0, reg: 0, key: 0.0, vel: 0.0, pos: 0.0, gl: Glide::at(60.0), env: Env::default(), c: AdsrC::default(), pan: (1.0, 1.0), fine: 0.0, cutting: false, cut: 1.0, lp: Default::default(), a: 1.0 }; Keys { sr, v: std::array::from_fn(|i| PARAMS[i].def), set: Default::default(), voices: vec![v; 64], clock: 0, turn: [0; 128], rng: Rng::new(31), polish: Polish::new(sr), shelf: Default::default(), tone: Bq::FLAT, bend: 0.0, last: 60.0, vol: Smooth::new(1.0), wide: Smooth::new(1.0), down: [(0, 0, 0.0); 32] } }
+impl Keys { pub fn new(sr: f32) -> Self { sample::warm(); let v = Voice { on: false, id: 0, age: 0, reg: 0, key: 0.0, vel: 0.0, pos: 0.0, gl: Glide::at(60.0), env: Env::default(), c: AdsrC::default(), pan: (1.0, 1.0), fine: 0.0, cutting: false, cut: 1.0, edge_in: 1.0, lp: Default::default(), a: 1.0 }; Keys { sr, v: std::array::from_fn(|i| PARAMS[i].def), set: Default::default(), voices: vec![v; 64], clock: 0, turn: [0; 128], rng: Rng::new(31), polish: Polish::new(sr), shelf: Default::default(), tone: Bq::FLAT, bend: 0.0, last: 60.0, vol: Smooth::new(1.0), wide: Smooth::new(1.0), down: [(0, 0, 0.0); 32] } }
     fn fire(&mut self, id: u32, key: u8, vel: f32, pan_: f32, fine: f32, release: bool) {
         let set = self.set.clone(); let k = (key as i32 + self.v[5] as i32 * 12).clamp(0, 127) as u8; let Some(list) = set.by_key.get(k as usize) else { return }; let mv = ((vel * 127.0 + self.v[4]).round().clamp(1.0, 127.0)) as u8;
         if !release { self.turn[k as usize] = self.turn[k as usize].wrapping_add(1); } let turn = self.turn[k as usize];
@@ -30,7 +30,12 @@ impl Keys { pub fn new(sr: f32) -> Self { sample::warm(); let v = Voice { on: fa
             let lo = self.v[8]; let g = gain(r.gain) * lerp(1.0, vel.powf(1.6), self.v[3]) * (1.0 + self.rng.both() * lo * 0.12); let e = Adsr { a: r.env.a + self.v[0], r: (r.env.r * self.v[1]).max(0.004), ..r.env }; let (a, b) = pan((r.pan + pan_).clamp(-1.0, 1.0));
             let from = if self.v[13] > 0.0 && !release { self.last } else { k as f32 }; let mut gl = Glide::at(from); if self.v[13] > 0.0 { gl.to(k as f32, self.v[13] * self.sr); } let mut env = Env::default(); env.on(); if e.a <= 0.002 { env.v = 0.6; }
             let a1 = if r.cut > 0.0 { one(r.cut, self.sr) } else { 1.0 };
-            self.voices[i] = Voice { on: true, id, age: self.clock, reg: ri, key: k as f32, vel: g, pos: r.start as f64, gl, env, c: e.at(self.sr), pan: (a, b), fine: fine + self.rng.both() * lo * 0.08, cutting: false, cut: 1.0, lp: Default::default(), a: a1 };
+            // SFZ regions may start at an arbitrary offset. A sub-ms ramp
+            // only for an appreciably nonzero start de-clicks the seam
+            // without softening normal recorded zero-start attacks.
+            let y = r.sample.at(r.start as f64);
+            let edge_in = if y[0].abs().max(y[1].abs()) > 0.01 { 0.0 } else { 1.0 };
+            self.voices[i] = Voice { on: true, id, age: self.clock, reg: ri, key: k as f32, vel: g, pos: r.start as f64, gl, env, c: e.at(self.sr), pan: (a, b), fine: fine + self.rng.both() * lo * 0.08, cutting: false, cut: 1.0, edge_in, lp: Default::default(), a: a1 };
         }
         if !release { self.last = k as f32; }
     } }
@@ -41,9 +46,21 @@ impl Player for Keys {
         Ev::Slide { key, secs } => { let n = secs * self.sr; for x in &mut self.voices { x.gl.to(key as f32, n); } self.last = key as f32; } Ev::Bend(b) => self.bend = b, Ev::Wheel(_) => {}
         Ev::Stop => { self.down = [(0, 0, 0.0); 32]; for x in &mut self.voices { if self.set.once { x.cutting = true; } else { x.env.off(); } } } Ev::Panic => { for x in &mut self.voices { x.on = false; } self.polish.reset(); } } }
     fn play(&mut self, _: &Ctx, l: &mut [f32], r: &mut [f32]) {
-        let set = &*self.set; let fade = pole(0.006, self.sr); let n = l.len();
+        let set = &*self.set; let fade = pole(0.006, self.sr); let n = l.len(); let edge_step = 1.0 / (self.sr * 0.0008).max(1.0);
         for x in &mut self.voices { if !x.on { continue; } let g = &set.regions[x.reg as usize]; let s = &*g.sample; let k = (x.gl.go(n as f32) - g.root) * g.track + x.fine + self.v[6] * 0.01 + self.bend; let step = ((k / 12.0).exp2() * s.sr / self.sr) as f64; let close = (step - 1.0).abs() < 1e-6; let end = g.end.min(s.len() as u32) as f64;
-            for i in 0..n { let y = if close { s.at(x.pos) } else { s.sinc(x.pos, step as f32) }; x.pos += step; if let Some((a, b)) = g.lp { if x.pos >= b as f64 { x.pos -= (b - a) as f64; } } else if x.pos >= end { x.on = false; } let e = x.env.next(&x.c); if x.cutting { x.cut *= fade; } let a = e * x.cut * x.vel; let y = if x.a < 1.0 { [x.lp[0].lp(x.a, y[0]), x.lp[1].lp(x.a, y[1])] } else { y }; l[i] += y[0] * a * x.pan.0; r[i] += y[1] * a * x.pan.1; if !x.on { break; } }
+            let edge_out = (step * (self.sr as f64 * 0.0015).max(1.0)).max(1e-9);
+            for i in 0..n {
+                let y = if close { s.at(x.pos) } else { s.sinc(x.pos, step as f32) };
+                // A nonlooping region can end within a recorded waveform.
+                // Fade the last 1.5 ms in output time; leave authored loops
+                // untouched. No allocation or extra sample reads per frame.
+                let mut edge = x.edge_in;
+                if x.edge_in < 1.0 { x.edge_in = (x.edge_in + edge_step).min(1.0); }
+                if g.lp.is_none() && end - x.pos < edge_out { edge *= ((end - x.pos) / edge_out).clamp(0.0, 1.0) as f32; }
+                x.pos += step;
+                if let Some((a, b)) = g.lp { if x.pos >= b as f64 { x.pos -= (b - a) as f64; } } else if x.pos >= end { x.on = false; }
+                let e = x.env.next(&x.c); if x.cutting { x.cut *= fade; } let a = e * x.cut * x.vel * edge; let y = if x.a < 1.0 { [x.lp[0].lp(x.a, y[0]), x.lp[1].lp(x.a, y[1])] } else { y }; l[i] += y[0] * a * x.pan.0; r[i] += y[1] * a * x.pan.1; if !x.on { break; }
+            }
             if !x.env.busy() || x.cut < 1e-4 { x.on = false; } }
     }
 }

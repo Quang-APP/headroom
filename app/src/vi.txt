@@ -4134,3 +4134,6 @@ Khởi động lại Copilot CLI hoặc phiên agent Copilot cục bộ.
 
 Merge the snippet into your client's configuration, then restart it.
 Gộp đoạn này vào cấu hình ứng dụng AI rồi khởi động lại ứng dụng.
+
+Client detected.
+Đã tìm thấy ứng dụng AI.
