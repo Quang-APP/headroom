@@ -4080,3 +4080,57 @@ Thiết lập ứng dụng AI cục bộ để dùng công cụ dự án Headroo
 
 Companion version differs from Headroom. Update both from the same package.
 Phiên bản MCP khác với Headroom. Hãy cập nhật cả hai từ cùng một gói cài.
+
+AI client
+Ứng dụng AI
+
+Connection
+Kết nối
+
+Project access
+Quyền truy cập dự án
+
+Choose…
+Chọn…
+
+Use current folder
+Dùng thư mục hiện tại
+
+Server starts only when the AI client connects.
+Máy chủ chỉ chạy khi ứng dụng AI kết nối.
+
+The AI can read and edit projects in this folder.
+AI có thể đọc và chỉnh sửa dự án trong thư mục này.
+
+Backup
+Bản sao lưu
+
+Configuration details
+Chi tiết cấu hình
+
+Manual configuration. Copy the snippet below.
+Cấu hình thủ công. Sao chép đoạn cấu hình bên dưới.
+
+Client not detected. Install or open it, then refresh.
+Chưa phát hiện ứng dụng. Hãy cài đặt hoặc mở ứng dụng rồi làm mới.
+
+Merge this snippet; do not replace the whole file.
+Gộp đoạn này vào cấu hình; không thay thế toàn bộ tệp.
+
+Scope verified; companion exited. The AI client still needs to connect.
+Đã xác minh phạm vi và chương trình MCP đã thoát. Ứng dụng AI vẫn cần kết nối.
+
+Restart Codex. In the CLI, use codex mcp list or /mcp. ChatGPT web cannot launch local stdio servers.
+Khởi động lại Codex. Trong CLI, dùng codex mcp list hoặc /mcp. ChatGPT web không thể chạy máy chủ stdio cục bộ.
+
+Quit and reopen Claude Desktop. Manual setup: Settings → Developer → Edit Config.
+Thoát và mở lại Claude Desktop. Thiết lập thủ công: Settings → Developer → Edit Config.
+
+Restart Cursor and check MCP servers in Cursor Settings.
+Khởi động lại Cursor và kiểm tra máy chủ MCP trong Settings.
+
+Restart Copilot CLI or the local Copilot agent session.
+Khởi động lại Copilot CLI hoặc phiên agent Copilot cục bộ.
+
+Merge the snippet into your client's configuration, then restart it.
+Gộp đoạn này vào cấu hình ứng dụng AI rồi khởi động lại ứng dụng.

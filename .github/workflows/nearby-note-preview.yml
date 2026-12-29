@@ -93,4 +93,4 @@ jobs:
           fi
           gh release create "$tag" headroom-*-linux-x86_64.tar.gz SHA256SUMS.txt \
             --target "$GITHUB_SHA" --latest --title "Headroom $version (Linux)" \
-            --notes "Verified Linux x86_64 installer. Extract the archive and run ./install.sh as your normal user. Includes the on-demand local Headroom MCP server, native Connect to AI setup wizard, and configuration guide (MCP.md). Existing sound libraries are retained; additional sounds and plugins are not bundled in this build."
+            --notes "Verified Linux x86_64 installer. Extract the archive and run ./install.sh as your normal user. Includes the on-demand local Headroom MCP server, native Connect to AI settings, and configuration guide (MCP.md). Existing sound libraries are retained; additional sounds and plugins are not bundled in this build."
