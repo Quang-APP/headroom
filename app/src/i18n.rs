@@ -19,8 +19,24 @@ pub fn tr(s: &'static str) -> &'static str {
 }
 /// Pairs from vi.txt: a line of English, a line of Vietnamese, an empty line. `\n` stands for a new line.
 pub fn table() -> impl Iterator<Item = (&'static str, &'static str)> {
+    table_from(include_str!("vi.txt"))
+}
+fn table_from(text: &'static str) -> impl Iterator<Item = (&'static str, &'static str)> {
     fn un(s: &'static str) -> &'static str { if s.contains("\\n") { Box::leak(s.replace("\\n", "\n").into_boxed_str()) } else { s } }
-    include_str!("vi.txt").split("\n\n").filter_map(|p| p.trim_matches('\n').split_once('\n')).map(|(a, b)| (un(a), un(b)))
+    // lines() handles LF, CRLF, and mixed line endings without copying the dictionary.
+    let mut lines = text.lines().peekable();
+    std::iter::from_fn(move || loop {
+        let a = lines.find(|line| !line.is_empty())?;
+        let b = lines.next()?;
+        if b.is_empty() { continue; }
+        // A valid entry occupies exactly two lines. Skip malformed paragraphs rather than
+        // treating a third line as the key for a different entry.
+        if lines.peek().is_some_and(|line| !line.is_empty()) {
+            while lines.next().is_some_and(|line| !line.is_empty()) {}
+            continue;
+        }
+        return Some((un(a), un(b)));
+    })
 }
 /// For words that are not known when the app is built, such as parts of a longer text.
 pub fn find(s: &str) -> &str {
@@ -31,6 +47,23 @@ pub fn find(s: &str) -> &str {
 
 #[cfg(test)]
 mod test {
+    #[test]
+    fn line_endings() {
+        let raw = include_str!("vi.txt").replace("\r\n", "\n");
+        let expected: Vec<_> = raw.split("\n\n").filter(|p| !p.trim_matches('\n').is_empty()).map(|p| {
+            let entry: Vec<_> = p.trim_matches('\n').lines().collect();
+            assert_eq!(entry.len(), 2, "malformed translation entry: {p:?}");
+            (entry[0].replace("\\n", "\n"), entry[1].replace("\\n", "\n"))
+        }).collect();
+        let lf = Box::leak(raw.clone().into_boxed_str());
+        let crlf = Box::leak(raw.replace('\n', "\r\n").into_boxed_str());
+        let actual = |text: &'static str| super::table_from(text).map(|(a, b)| (a.to_string(), b.to_string())).collect::<Vec<_>>();
+        assert_eq!(actual(lf), expected);
+        assert_eq!(actual(crlf), expected);
+        assert_eq!(super::table().map(|(a, b)| (a.to_string(), b.to_string())).collect::<Vec<_>>(), expected);
+        assert_eq!(super::table_from("\r\nHello\\nworld\r\nXin chào\\nthế giới\n\r\nBad\r\nParagraph\r\nExtra\n\nClose\nĐóng").collect::<Vec<_>>(),
+                   vec![("Hello\nworld", "Xin chào\nthế giới"), ("Close", "Đóng")]);
+    }
     /// Every text the interface asks for by name has its Vietnamese.
     #[test]
     fn sound_words() { let have: std::collections::HashSet<_> = super::table().map(|t| t.0).collect(); let m: Vec<String> = super::others().into_iter().filter(|w| !have.contains(w.as_str())).collect(); assert!(m.is_empty(), "no Vietnamese for {m:?}"); }
