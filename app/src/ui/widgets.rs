@@ -208,9 +208,16 @@ pub fn num(ui: &mut Ui, v: &mut f64, range: std::ops::RangeInclusive<f64>, step:
     let h = ease(ui.ctx(), resp.id.with("h"), resp.hovered() || resp.dragged(), 0.12); ui.painter().rect_filled(r, 7.0, mix(t.raised, t.hover, h)); ui.painter().text(r.center(), Align2::CENTER_CENTER, format!("{:.*}", digits, *v), bold(text), t.text); hint(&resp, tip);
     resp.widget_info(|| egui::WidgetInfo::slider(true, *v, tip.split('\n').next().unwrap_or(tip))); resp
 }
+/// A single visual line that elides long names instead of wrapping or slicing glyphs.
+pub fn one_line(p: &egui::Painter, text: String, f: egui::FontId, c: Color32, width: f32) -> std::sync::Arc<egui::Galley> {
+    let text = if text.contains(['\n', '\r']) { text.replace(['\n', '\r'], " ") } else { text };
+    let mut job = egui::text::LayoutJob::simple_singleline(text, f, c);
+    job.wrap.max_width = width.max(0.0); job.wrap.max_rows = 1; job.wrap.break_anywhere = true;
+    p.layout_job(job)
+}
 /// A name that turns into a field after a double click. True when it was changed.
 pub fn rename(ui: &mut Ui, r: Rect, name: &mut String, f: egui::FontId, c: Color32, id: egui::Id) -> bool {
-    let Some(mut s) = ui.data(|d| d.get_temp::<String>(id)) else { let g = ui.painter().layout(name.clone(), f, c, f32::INFINITY); let p = ui.painter().with_clip_rect(r.intersect(ui.clip_rect())); p.galley(pos2(r.left(), r.center().y - g.size().y * 0.5), g, c); return false };
+    let Some(mut s) = ui.data(|d| d.get_temp::<String>(id)) else { let g = one_line(ui.painter(), name.clone(), f, c, r.width()); let p = ui.painter().with_clip_rect(r.intersect(ui.clip_rect())); p.galley(pos2(r.left(), r.center().y - g.size().y * 0.5), g, c); return false };
     ui.painter().rect_filled(r.expand2(vec2(4.0, 1.0)), 5.0, theme().raised); let e = ui.put(r, egui::TextEdit::singleline(&mut s).frame(egui::Frame::NONE).font(f).margin(egui::Margin::ZERO).id(id.with("field")).desired_width(r.width())); if !e.has_focus() && !e.lost_focus() { e.request_focus(); }
     if e.lost_focus() { ui.data_mut(|d| d.remove::<String>(id)); let s = s.trim().to_string(); if !s.is_empty() && s != *name && !ui.input(|i| i.key_pressed(egui::Key::Escape)) { *name = s; return true; } } else { ui.data_mut(|d| d.insert_temp(id, s)); } false
 }
@@ -226,7 +233,13 @@ pub fn lamp(ui: &mut Ui, on: bool, text: &str, color: Color32, size: Vec2, tip: 
     ui.painter().rect_filled(r, 5.0, mix(mix(t.raised, t.hover, h), color, k)); ui.painter().text(r.center(), Align2::CENTER_CENTER, text, bold(size.y * 0.58), mix(t.dim, ink(), k)); named(resp, tip)
 }
 /// A button that opens a list.
-pub fn drop_button(ui: &mut Ui, icon: Option<Icon>, text: &str, tip: &str) -> Response {
-    let t = theme(); let g = ui.painter().layout_no_wrap(text.into(), font(12.5), t.text); let iw = if icon.is_some() { 20.0 } else { 0.0 }; let (r, resp) = ui.allocate_exact_size(vec2(g.size().x + iw + 34.0, 28.0), Sense::click()); let h = ease(ui.ctx(), resp.id.with("h"), resp.hovered(), 0.12);
-    ui.painter().rect_filled(r, 8.0, mix(t.raised, t.hover, h)); if let Some(i) = icon { i.live(ui.painter(), &resp, pos2(r.left() + 16.0, r.center().y), 14.0, false, t.dim); } ui.painter().galley(pos2(r.left() + 9.0 + iw, r.center().y - g.size().y * 0.5), g, t.text); super::icons::DOWN.paint(ui.painter(), pos2(r.right() - 13.0, r.center().y), 12.0, false, t.dim); named(resp, tip)
+pub fn drop_button(ui: &mut Ui, icon: Option<Icon>, text: &str, tip: &str) -> Response { drop_button_limit(ui, icon, text, tip, f32::INFINITY) }
+/// Constrain a dropdown's total width; an elided label remains available in its tooltip.
+pub fn drop_button_limit(ui: &mut Ui, icon: Option<Icon>, text: &str, tip: &str, width: f32) -> Response {
+    let t = theme(); let iw = if icon.is_some() { 20.0 } else { 0.0 }; let max_text = (width - iw - 34.0).max(12.0);
+    let g = one_line(ui.painter(), text.into(), font(12.5), t.text, max_text);
+    let (r, resp) = ui.allocate_exact_size(vec2(g.size().x + iw + 34.0, 28.0), Sense::click()); let h = ease(ui.ctx(), resp.id.with("h"), resp.hovered(), 0.12);
+    ui.painter().rect_filled(r, 8.0, mix(t.raised, t.hover, h)); if let Some(i) = icon { i.live(ui.painter(), &resp, pos2(r.left() + 16.0, r.center().y), 14.0, false, t.dim); }
+    let elided = g.elided; ui.painter().with_clip_rect(r).galley(pos2(r.left() + 9.0 + iw, r.center().y - g.size().y * 0.5), g, t.text); super::icons::DOWN.paint(ui.painter(), pos2(r.right() - 13.0, r.center().y), 12.0, false, t.dim);
+    if elided { named(resp, &format!("{tip}\n{text}")) } else { named(resp, tip) }
 }

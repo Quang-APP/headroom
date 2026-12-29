@@ -425,7 +425,7 @@ checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 
 [[package]]
 name = "desk"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
@@ -489,7 +489,7 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
 name = "dsp"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "realfft",
  "rustfft",
@@ -653,7 +653,7 @@ dependencies = [
 
 [[package]]
 name = "engine"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "cc",
  "desk",
@@ -1082,7 +1082,7 @@ dependencies = [
 
 [[package]]
 name = "headroom"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "desk",
  "dsp",
@@ -1101,7 +1101,7 @@ dependencies = [
 
 [[package]]
 name = "headroom-mcp"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "dsp",
  "engine",
@@ -2086,7 +2086,7 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "rack"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "clap-sys",
  "desk",
@@ -2458,7 +2458,7 @@ dependencies = [
 
 [[package]]
 name = "song"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "dsp",
  "serde",
