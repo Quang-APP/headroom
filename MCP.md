@@ -1,6 +1,6 @@
 # Headroom MCP (local, on demand)
 
-Headroom 0.2.5 includes **headroom-mcp**, a standalone Rust Model Context Protocol server. It opens and edits the same versioned .headroom project format as the desktop app, and renders through the same offline native engine and DSP. It is not a service: no HTTP server, listening socket, audio device, GUI, microphone, file watcher, startup task, or automatic scanning. The MCP host launches the executable over stdin/stdout; its process waits without polling, starts rendering/media workers only on explicit requests, and exits when the host closes stdin. Hosts may start it at session launch rather than on the first call.
+Headroom 0.2.6 includes **headroom-mcp**, a standalone Rust Model Context Protocol server. It opens and edits the same versioned .headroom project format as the desktop app, and renders through the same offline native engine and DSP. It is not a service: no HTTP server, listening socket, audio device, GUI, microphone, file watcher, startup task, or automatic scanning. The MCP host launches the executable over stdin/stdout; its process waits without polling, starts rendering/media workers only on explicit requests, and exits when the host closes stdin. Hosts may start it at session launch rather than on the first call.
 
 ## Connect from Headroom (recommended)
 

@@ -3,7 +3,7 @@ use crate::{core::*, files::{Ask, Got, Roots, Store}, seq::{self, Mode}};
 use dsp::{Device as Sound, Ev, Material, Sample, View};
 use rtrb::{Consumer, Producer};
 use song::*;
-use std::{collections::HashMap, sync::{Arc, mpsc}};
+use std::{collections::HashMap, path::PathBuf, sync::{Arc, mpsc}, time::{Duration, Instant}};
 
 /// A plugin that was opened. It may arrive late.
 pub struct Opened { pub dev: Box<dyn Sound>, pub knobs: usize }
@@ -13,13 +13,36 @@ pub struct Nobody; impl Host for Nobody { fn open(&self, _: Id, _: &Outside, _: 
 struct Silence; impl Sound for Silence { fn set(&mut self, _: usize, _: f32) {} fn run(&mut self, _: &dsp::Ctx, _: &mut [f32], _: &mut [f32]) {} fn reset(&mut self) {} fn busy(&self) -> bool { false } }
 
 #[derive(Clone, PartialEq, Debug)] pub enum Health { Good, Opening, Broken(String) }
-struct Handle { kind: String, knobs: Arc<Knobs>, view: Option<Arc<View>>, latency: usize, sound: String, cut: [f32; 3], health: Health, latency_now: Option<Arc<dyn Fn() -> usize + Send + Sync>> }
+struct Handle { kind: String, knobs: Arc<Knobs>, view: Option<Arc<View>>, latency: usize, sound: String, media: Option<PathBuf>, cut: [f32; 3], health: Health, retry: Retry, latency_now: Option<Arc<dyn Fn() -> usize + Send + Sync>> }
 struct Strip { knobs: Arc<Knobs>, meter: Arc<Meter> }
+
+/// A recording request remembers physical identity, not merely the spelling in
+/// a song. Changing pitch/tempo or rebasing the very same file needn't cut it,
+/// but changing to another source must never leave the old recording playing.
+struct Retry { at: Option<Instant>, delay: Duration }
+impl Default for Retry { fn default() -> Self { Self { at: None, delay: Duration::from_secs(2) } } }
+impl Retry {
+    fn mark(&mut self, health: &Health) {
+        self.at = if matches!(health, Health::Broken(_)) {
+            let at = Instant::now() + self.delay;
+            self.delay = (self.delay * 2).min(Duration::from_secs(30));
+            Some(at)
+        } else { None };
+        if matches!(health, Health::Good) { self.delay = Duration::from_secs(2); }
+    }
+}
+struct WaveLoad { ask: Ask, source: PathBuf, health: Health, retry: Retry }
+impl WaveLoad {
+    fn new(ask: Ask, source: PathBuf) -> Self {
+        Self { ask, source, health: Health::Opening, retry: Default::default() }
+    }
+    fn mark(&mut self, health: Health) { self.retry.mark(&health); self.health = health; }
+}
 
 pub struct Engine {
     tx: Producer<Cmd>, trash: Consumer<Trash>, news: Consumer<News>, pub rec: Consumer<[f32; 2]>, /// Taken by whoever listens to keyboards.
     pub midi: Option<Producer<(u8, u8, u8)>>, pub shared: Arc<Shared>, pub sr: f32, pub store: Store, host: Arc<dyn Host>,
-    last: Song, mode: Mode, handles: HashMap<Id, Handle>, strips: HashMap<Id, Strip>, wets: HashMap<Id, Arc<Knobs>>, waves: HashMap<Id, Ask>, cache: seq::Cache, bent: Vec<Arc<Knobs>>, fresh: bool, late: (mpsc::Sender<(Id, String, Result<Opened, String>)>, mpsc::Receiver<(Id, String, Result<Opened, String>)>), ready: HashMap<Id, Opened>, pub wait: bool, plans: u64, seen: std::collections::HashSet<Id>,
+    last: Song, mode: Mode, handles: HashMap<Id, Handle>, strips: HashMap<Id, Strip>, wets: HashMap<Id, Arc<Knobs>>, waves: HashMap<Id, WaveLoad>, retry_media_at: Option<Instant>, cache: seq::Cache, bent: Vec<Arc<Knobs>>, fresh: bool, late: (mpsc::Sender<(Id, String, Result<Opened, String>)>, mpsc::Receiver<(Id, String, Result<Opened, String>)>), ready: HashMap<Id, Opened>, pub wait: bool, plans: u64, seen: std::collections::HashSet<Id>,
 }
 fn ident(d: &Device) -> String { match &d.outside { Some(o) => format!("{}|{}|{}", o.format, o.path, o.uid), None => d.kind.clone() } }
 
@@ -30,7 +53,7 @@ impl Engine {
     }
     pub fn new_guarded(sr: f32, threads: usize, roots: Roots, host: Arc<dyn Host>, wait: bool, ready: impl Fn() + Send + Clone + 'static, guard: Option<crate::files::MediaGuard>) -> (Engine, Core) {
         let (core, ends) = Core::new(sr, threads, ready);
-        let e = Engine { tx: ends.tx, trash: ends.trash, news: ends.news, rec: ends.rec, midi: Some(ends.midi), shared: core.shared.clone(), sr, store: Store::new_guarded(roots, guard), host, last: Song::new(), mode: Mode::Song, handles: HashMap::new(), strips: HashMap::new(), wets: HashMap::new(), waves: HashMap::new(), cache: Default::default(), bent: vec![], fresh: true, late: mpsc::channel(), ready: HashMap::new(), wait, plans: 0, seen: Default::default() };
+        let e = Engine { tx: ends.tx, trash: ends.trash, news: ends.news, rec: ends.rec, midi: Some(ends.midi), shared: core.shared.clone(), sr, store: Store::new_guarded(roots, guard), host, last: Song::new(), mode: Mode::Song, handles: HashMap::new(), strips: HashMap::new(), wets: HashMap::new(), waves: HashMap::new(), retry_media_at: None, cache: Default::default(), bent: vec![], fresh: true, late: mpsc::channel(), ready: HashMap::new(), wait, plans: 0, seen: Default::default() };
         (e, core)
     }
     pub fn send(&mut self, c: Cmd) { let _ = self.tx.push(c); }
@@ -40,7 +63,7 @@ impl Engine {
     pub fn note_off(&mut self, ch: Id, key: u8) { self.send(Cmd::Live(ch, Ev::Off { id: key as u32 })); }
     pub fn view(&self, id: Id) -> Option<&Arc<View>> { self.handles.get(&id)?.view.as_ref() }
     pub fn meter(&self, id: Id) -> Option<&Arc<Meter>> { self.strips.get(&id).map(|s| &s.meter) }
-    pub fn health(&self, id: Id) -> Health { self.handles.get(&id).map_or(Health::Good, |h| h.health.clone()) }
+    pub fn health(&self, id: Id) -> Health { self.waves.get(&id).map(|w| w.health.clone()).or_else(|| self.handles.get(&id).map(|h| h.health.clone())).unwrap_or(Health::Good) }
     /// Where a knob stands right now, with any curve on it.
     pub fn live(&self, id: Id, i: usize) -> Option<f32> { let k = &self.handles.get(&id)?.knobs; let a = k.auto.get(i)?.get(); (!a.is_nan()).then_some(a) }
     pub fn live_strip(&self, id: Id, i: usize) -> Option<f32> { let a = self.strips.get(&id)?.knobs.auto.get(i)?.get(); (!a.is_nan()).then_some(a) }
@@ -59,15 +82,84 @@ impl Engine {
         while self.trash.pop().is_ok() {} let mut any = false;
         for (a, g) in self.store.news() { any = true; self.arrived(&a, &g); }
         while let Ok((id, what, r)) = self.late.1.try_recv() { any = true; if self.handles.get(&id).is_none_or(|h| h.kind != what) { continue; } match r { Ok(o) => { let h = self.handles.get_mut(&id).unwrap(); h.knobs = Arc::new(Knobs::new(std::iter::repeat_n(f32::NAN, o.knobs))); h.latency = o.dev.latency(); h.view = o.dev.view(); h.health = Health::Good; self.ready.insert(id, o); self.fresh = true; } Err(e) => self.handles.get_mut(&id).unwrap().health = Health::Broken(e) } }
+        any |= self.retry_media();
         if self.fresh { let s = self.last.clone(); self.sync(&s, self.mode); }
         if any { self.cache.tidy(); } any
     }
+    fn schedule_media_retry(&mut self, at: Option<Instant>) {
+        if self.wait { return; } // Offline render is deterministic and synchronous.
+        if let Some(at) = at { self.retry_media_at = Some(self.retry_media_at.map_or(at, |old| old.min(at))); }
+    }
+    fn wave_result(&mut self, id: Id, got: &Got) {
+        let health = match got { Got::Sample(_) => Health::Good, Got::Failed(e) => Health::Broken(e.clone()), _ => return };
+        let Some(w) = self.waves.get_mut(&id) else { return };
+        w.mark(health);
+        let at = w.retry.at;
+        self.schedule_media_retry(at);
+        self.send(Cmd::Wave(id, if let Got::Sample(s) = got { Some(s.clone()) } else { None }));
+    }
+    /// Failed files are retried independently of waveform visibility, backing
+    /// off up to 30 seconds. Ordinary frames with no due retry do no scan.
+    fn retry_media(&mut self) -> bool {
+        if self.wait { return false; }
+        let Some(next) = self.retry_media_at else { return false };
+        let now = Instant::now();
+        if now < next { return false; }
+        self.retry_media_at = None;
+        let mut due = std::collections::HashSet::new();
+        for w in self.waves.values() {
+            if w.retry.at.is_some_and(|at| at <= now) { due.insert(w.ask.clone()); }
+        }
+        // Async file material belongs to instrument channels. A malformed
+        // song with an instrument in an FX slot cannot keep a retry due
+        // forever (the realtime Load command intentionally targets channels).
+        for c in &self.last.channels {
+            if c.audio.is_none() && self.handles.get(&c.id).is_some_and(|h| h.retry.at.is_some_and(|at| at <= now))
+                && let Some(a) = want(&c.inst) { due.insert(a); }
+        }
+        for ask in &due {
+            match self.store.get(ask) {
+                Some(g) => self.arrived(ask, &g),
+                None => {
+                    for w in self.waves.values_mut() { if w.ask == *ask { w.mark(Health::Opening); } }
+                    for c in &self.last.channels {
+                        if c.audio.is_none() && want(&c.inst).as_ref() == Some(ask) && let Some(h) = self.handles.get_mut(&c.id) {
+                            h.health = Health::Opening; h.retry.mark(&h.health);
+                        }
+                    }
+                }
+            }
+        }
+        self.retry_media_at = self.waves.values().filter_map(|w| w.retry.at).chain(self.last.channels.iter().filter(|c| c.audio.is_none()).filter_map(|c| self.handles.get(&c.id).and_then(|h| h.retry.at))).min();
+        !due.is_empty()
+    }
     fn arrived(&mut self, a: &Ask, g: &Got) {
-        let ids: Vec<Id> = self.waves.iter().filter(|w| w.1 == a).map(|w| *w.0).collect(); for id in ids { if let Got::Sample(s) = g { self.send(Cmd::Wave(id, Some(s.clone()))); } }
-        let song = self.last.clone(); for c in &song.channels { if c.audio.is_none() && want(&c.inst).as_ref() == Some(a) { if let Some(h) = self.handles.get_mut(&c.id) { h.health = if let Got::Failed(e) = g { Health::Broken(e.clone()) } else { Health::Good }; } if let Some(m) = material(&c.inst, g) { self.send(Cmd::Load(c.id, m)); } } }
+        let ids: Vec<Id> = self.waves.iter().filter(|w| &w.1.ask == a).map(|w| *w.0).collect();
+        for id in ids { self.wave_result(id, g); }
+        let song = self.last.clone();
+        for c in &song.channels {
+            if c.audio.is_some() || want(&c.inst).as_ref() != Some(a) { continue; }
+            let at = if let Some(h) = self.handles.get_mut(&c.id) {
+                h.health = if let Got::Failed(e) = g { Health::Broken(e.clone()) } else { Health::Good };
+                h.retry.mark(&h.health); h.retry.at
+            } else { None };
+            self.schedule_media_retry(at);
+            if let Some(m) = material(&c.inst, g) { self.send(Cmd::Load(c.id, m)); }
+            else if matches!(g, Got::Failed(_)) && let Some(m) = empty_media(&c.inst) { self.send(Cmd::Load(c.id, m)); }
+        }
     }
     /// Asks for a device's sound and puts it in when it is there.
-    fn feed(&mut self, id: Id, d: &Device) -> Material { let Some(a) = want(d) else { return Material::None }; let g = if self.wait { Some(self.store.now(&a)) } else { self.store.get(&a) }; match g { Some(g) => { if let Got::Failed(e) = &g { if let Some(h) = self.handles.get_mut(&id) { h.health = Health::Broken(e.clone()); } } material(d, &g).unwrap_or_default() } None => { if let Some(h) = self.handles.get_mut(&id) { h.health = Health::Opening; } Material::None } } }
+    fn feed(&mut self, id: Id, d: &Device) -> Material {
+        let Some(a) = want(d) else { return Material::None };
+        let g = if self.wait { Some(self.store.now(&a)) } else { self.store.get(&a) };
+        let at = if let Some(h) = self.handles.get_mut(&id) {
+            h.health = match &g { Some(Got::Failed(e)) => Health::Broken(e.clone()), Some(_) => Health::Good, None => Health::Opening };
+            h.retry.mark(&h.health); h.retry.at
+        } else { None };
+        self.schedule_media_retry(at);
+        g.as_ref().and_then(|g| material(d, g)).unwrap_or_default()
+    }
+
 
     /// Brings the sound in line with the song.
     pub fn sync(&mut self, s: &Song, mode: Mode) {
@@ -93,7 +185,19 @@ impl Engine {
     fn turn(&mut self, id: Id, d: &Device) {
         let Some(h) = self.handles.get_mut(&id) else { return }; if h.kind != ident(d) { return; }
         if d.outside.is_none() { for (i, v) in d.v.iter().enumerate() { if let Some(b) = h.knobs.base.get(i) && b.get() != *v { dsp::warm(&d.kind, i, *v); b.set(*v); } } }
-        let cut = cutting(d); if h.sound != d.sound || h.cut != cut { h.sound = d.sound.clone(); h.cut = cut; h.health = Health::Good; let m = self.feed(id, d); if !matches!(m, Material::None) || d.sound.is_empty() { self.send(Cmd::Load(id, m)); } }
+        let cut = cutting(d);
+        let media = device_source(d, &self.store.roots);
+        let source_changed = h.media != media;
+        if h.sound != d.sound || h.cut != cut || source_changed {
+            h.sound = d.sound.clone(); h.media = media; h.cut = cut; h.health = Health::Good; if source_changed { h.retry = Default::default(); }
+            let m = self.feed(id, d);
+            if !matches!(m, Material::None) { self.send(Cmd::Load(id, m)); }
+            else if source_changed || d.sound.is_empty() {
+                // Empty Sample/Set is prepared here, not allocated in the
+                // realtime device.load call. The old source goes to Trash.
+                if let Some(m) = empty_media(d) { self.send(Cmd::Load(id, m)); }
+            }
+        }
     }
     fn unit(&mut self, id: Id, d: &Device) -> Option<Unit> {
         let kind = ident(d);
@@ -103,7 +207,7 @@ impl Engine {
             if self.wait { match self.host.open(id, o, self.sr) { Ok(x) => { let n = x.knobs; (x.dev, Knobs::new(std::iter::repeat_n(f32::NAN, n))) } Err(e) => { health = Health::Broken(e); (Box::new(Silence), Knobs::new([])) } } }
             else { health = Health::Opening; let (host, o, sr, tx, k) = (self.host.clone(), (**o).clone(), self.sr, self.late.0.clone(), kind.clone()); std::thread::spawn(move || { let _ = tx.send((id, k, host.open(id, &o, sr))); }); (Box::new(Silence), Knobs::new([])) }
         } else { match dsp::make(&d.kind, self.sr, &d.v) { Some(x) => (x, Knobs::new(d.v.iter().copied())), None => { health = Health::Broken("unknown device".into()); known = false; (Box::new(Silence), Knobs::new([])) } } };
-        let knobs = Arc::new(knobs); self.handles.insert(id, Handle { kind, knobs: knobs.clone(), view: dev.view(), latency: dev.latency(), sound: d.sound.clone(), cut: cutting(d), health, latency_now: None });
+        let knobs = Arc::new(knobs); self.handles.insert(id, Handle { kind, knobs: knobs.clone(), view: dev.view(), latency: dev.latency(), sound: d.sound.clone(), media: device_source(d, &self.store.roots), cut: cutting(d), health, retry: Default::default(), latency_now: None });
         let m = self.feed(id, d); if !matches!(m, Material::None) { let _ = dev.load(m); } Some(Unit::new(id, dev, knobs, known))
     }
     /// A plugin's delay changed while it runs.
@@ -124,7 +228,29 @@ impl Engine {
         for c in &s.channels {
             let audio = c.audio.as_ref(); let known = if audio.is_some() { self.waves.contains_key(&c.id) } else { self.handles.contains_key(&c.id) }; let unit = if audio.is_none() { self.unit(c.id, &c.inst) } else { None }; let fresh = unit.is_some() || !known;
             let mut state = fresh.then(|| Box::new(ChanState::new(unit)));
-            let way = audio.map(|a| { let ask = fit(a, s.tempo); let changed = self.waves.get(&c.id) != Some(&ask); if changed { self.waves.insert(c.id, ask.clone()); } if changed || fresh { let got = if self.wait { Some(self.store.now(&ask)) } else { self.store.get(&ask) }; if let Some(Got::Sample(w)) = got { if let Some(st) = &mut state { st.wave = Some(w); } else { let _ = self.tx.push(Cmd::Wave(c.id, Some(w))); } } } AudioWay { follow: a.tempo.is_some(), gain: a.gain, speed: 1.0 } });
+            let way = audio.map(|a| {
+                let ask = fit(a, s.tempo);
+                let source = source_path(ask.name(), &self.store.roots);
+                let source_changed = self.waves.get(&c.id).is_some_and(|w| w.source != source);
+                let changed = self.waves.get(&c.id).is_none_or(|w| w.ask != ask || w.source != source);
+                if changed || fresh {
+                    let got = if self.wait { Some(self.store.now(&ask)) } else { self.store.get(&ask) };
+                    let mut load = WaveLoad::new(ask, source);
+                    let health = match &got { Some(Got::Sample(_)) => Health::Good, Some(Got::Failed(e)) => Health::Broken(e.clone()), _ => Health::Opening };
+                    load.mark(health);
+                    self.schedule_media_retry(load.retry.at);
+                    self.waves.insert(c.id, load);
+                    // Distinct source: reset old tape positions before its
+                    // replacement, including while waiting for async decode.
+                    if source_changed && state.is_none() { self.send(Cmd::Wave(c.id, None)); }
+                    match got {
+                        Some(Got::Sample(w)) => if let Some(st) = &mut state { st.wave = Some(w); } else { self.send(Cmd::Wave(c.id, Some(w))); },
+                        Some(Got::Failed(_)) if state.is_none() && !source_changed => { self.send(Cmd::Wave(c.id, None)); }
+                        _ => {}
+                    }
+                }
+                AudioWay { follow: a.tempo.is_some(), gain: a.gain, speed: 1.0 }
+            });
             late_c.push(self.handles.get(&c.id).map_or(0, |h| h.latency)); let st = &self.strips[&c.id];
             chans.push(Chan { id: c.id, strip: st.knobs.clone(), meter: st.meter.clone(), on: !c.mute && (!any_solo || c.solo), seq: sq.chans.remove(&c.id).unwrap_or_default(), arp: c.arp, chord: c.chord.clone().into(), tune: c.tune, key: c.key, audio: way, state, fresh });
         }
@@ -147,7 +273,7 @@ impl Engine {
         let p = Plan { chans: Cells::new(chans), tracks: Cells::new(nodes), levels, bends, mode, tempo: s.tempo, len: match mode { Mode::Pattern(_) => sq.pat_len, Mode::Song => sq.song_len }, round: s.round.map(|(a, b)| (a as f64, b as f64)), beat: s.beat() as f64, beats: s.beats as u32, latency, free };
         self.send(Cmd::Plan(Box::new(p)));
         // Forget what is gone.
-        let ids: std::collections::HashSet<Id> = s.channels.iter().map(|c| c.id).chain(s.tracks.iter().flat_map(|t| t.slots.iter().map(|q| q.id).chain([t.id]))).collect(); self.handles.retain(|k, _| ids.contains(k)); self.strips.retain(|k, _| ids.contains(k)); self.wets.retain(|k, _| ids.contains(k)); self.waves.retain(|k, _| ids.contains(k)); self.ready.retain(|k, _| ids.contains(k)); self.seen = ids_tracks(s);
+        let ids: std::collections::HashSet<Id> = s.channels.iter().map(|c| c.id).chain(s.tracks.iter().flat_map(|t| t.slots.iter().map(|q| q.id).chain([t.id]))).collect(); self.handles.retain(|k, _| ids.contains(k)); self.strips.retain(|k, _| ids.contains(k)); self.wets.retain(|k, _| ids.contains(k)); self.waves.retain(|k, _| s.channel(*k).is_some_and(|c| c.audio.is_some())); self.ready.retain(|k, _| ids.contains(k)); self.seen = ids_tracks(s);
     }
     fn last_tracks(&self, id: Id) -> bool { self.seen.contains(&id) }
 }
@@ -155,6 +281,20 @@ fn ids_tracks(s: &Song) -> std::collections::HashSet<Id> { s.tracks.iter().map(|
 /// Knobs of a slicer that move its cuts.
 fn cutting(d: &Device) -> [f32; 3] { if d.kind == "slicer" { [d.v[0], d.v[1], d.v[2]] } else { [0.0; 3] } }
 fn want(d: &Device) -> Option<Ask> { if d.sound.is_empty() { return None; } match d.kind.as_str() { "sampler" | "slicer" => Some(Ask::Sample(d.sound.clone())), "keys" => Some(Ask::Set(d.sound.clone())), _ => None } }
+fn source_path(name: &str, roots: &Roots) -> PathBuf {
+    let path = roots.find(name);
+    if path.is_absolute() { path } else { std::path::absolute(&path).unwrap_or(path) }
+}
+fn device_source(d: &Device, roots: &Roots) -> Option<PathBuf> {
+    (!d.sound.is_empty() && matches!(d.kind.as_str(), "sampler" | "slicer" | "keys")).then(|| source_path(&d.sound, roots))
+}
+fn empty_media(d: &Device) -> Option<Material> {
+    match d.kind.as_str() {
+        "sampler" => Some(Material::One(Arc::new(Sample::default()))),
+        "slicer" | "keys" => Some(Material::Many(Arc::new(dsp::inst::keys::Set::default()))),
+        _ => None,
+    }
+}
 fn material(d: &Device, g: &Got) -> Option<Material> { Some(match (d.kind.as_str(), g) { ("sampler", Got::Sample(s)) => Material::One(s.clone()), ("slicer", Got::Sample(s)) => { let cuts = dsp::inst::sampler::slices(s, &d.v); let n = s.len() as u32; Material::Many(Arc::new(dsp::inst::keys::Set { name: String::new(), regions: vec![dsp::inst::keys::Region { lo: 0, hi: 127, vlo: 0, vhi: 127, root: 60.0, gain: 0.0, pan: 0.0, turn: 0, turns: 1, sample: s.clone(), start: 0, end: n, lp: None, env: Default::default(), choke: 0, track: 1.0, release: false, cut: 0.0 }], by_key: vec![], cuts, once: true })) } ("keys", Got::Set(s)) => Material::Many(s.clone()), _ => return None }) }
 /// What a recording has to become to lie in a song of this tempo.
 pub fn fit(a: &Audio, tempo: f32) -> Ask { let ratio = a.tempo.map_or(1.0, |t| t as f64 / tempo as f64); Ask::Fit(a.file.clone(), (ratio * 1e6).round() as u64, (a.pitch * 100.0).round() as i32, a.rev, a.tempo.map_or(0, |_| (tempo * 100.0).round() as u32)) }

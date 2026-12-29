@@ -134,6 +134,69 @@ impl Roots {
     pub fn name(&self, p: &Path) -> String { let sl = |p: &Path| p.to_string_lossy().replace('\\', "/"); if let Ok(x) = p.strip_prefix(&self.library) { return format!("@/{}", sl(x)); } if let Some(d) = &self.song && let Ok(x) = p.strip_prefix(d) { return format!("./{}", sl(x)); } p.to_string_lossy().into_owned() }
 }
 
+/// Keep the file a project-relative name denotes when Save As moves the song.
+/// Use a relative name in the destination if possible, otherwise retain its
+/// original absolute path. No copying or moving of assets is involved.
+pub struct MediaRebase {
+    old: Option<PathBuf>,
+    new: Option<PathBuf>,
+    library: Option<PathBuf>,
+    channels: HashMap<usize, (Arc<song::Channel>, Arc<song::Channel>)>,
+    tracks: HashMap<usize, (Arc<song::Track>, Arc<song::Track>)>,
+}
+impl MediaRebase {
+    pub fn new(from: &Roots, to: &Roots) -> Result<Self, String> {
+        let full = |p: &Path| (if p.as_os_str().is_empty() { std::env::current_dir() } else { std::path::absolute(p) }).map_err(|e| e.to_string());
+        let old = from.song.as_deref().map(full).transpose()?;
+        let new = to.song.as_deref().map(full).transpose()?;
+        let library = (!to.library.as_os_str().is_empty()).then(|| full(&to.library)).transpose()?;
+        Ok(Self { old, new, library, channels: Default::default(), tracks: Default::default() })
+    }
+    pub fn changed(&self) -> bool { self.old.is_some() && self.old != self.new }
+    fn path(&self, name: &str) -> Result<Option<String>, String> {
+        if !self.changed() { return Ok(None); }
+        let Some(rel) = name.strip_prefix("./") else { return Ok(None) };
+        // The path is textual, including an optional SoundFont #bank:preset.
+        // Joining it preserves that suffix exactly, without opening the file.
+        let path = self.old.as_ref().unwrap().join(rel);
+        let relative = |root: &Option<PathBuf>| root.as_ref().and_then(|d| path.strip_prefix(d).ok());
+        let (prefix, path) = if let Some(p) = relative(&self.new) { ("./", p) }
+            else if let Some(p) = relative(&self.library) { ("@/", p) }
+            else { ("", path.as_path()) };
+        let path = path.to_str().ok_or("The original media path cannot be represented in a song file")?;
+        #[cfg(windows)] let path = path.replace('\\', "/");
+        Ok(Some(format!("{prefix}{path}")))
+    }
+    pub fn apply(&mut self, s: &mut song::Song) -> Result<(), String> {
+        if !self.changed() { return Ok(()); }
+        for c in &mut s.channels {
+            let key = Arc::as_ptr(c) as usize;
+            if let Some((_, new)) = self.channels.get(&key) { *c = new.clone(); continue; }
+            let audio = c.audio.as_ref().map(|a| self.path(&a.file)).transpose()?.flatten();
+            let sound = self.path(&c.inst.sound)?;
+            if audio.is_none() && sound.is_none() { continue; }
+            let mut new = (**c).clone();
+            if let Some(path) = audio { new.audio.as_mut().unwrap().file = path; }
+            if let Some(path) = sound { new.inst.sound = path; }
+            let new = Arc::new(new);
+            self.channels.insert(key, (c.clone(), new.clone()));
+            *c = new;
+        }
+        for t in &mut s.tracks {
+            let key = Arc::as_ptr(t) as usize;
+            if let Some((_, new)) = self.tracks.get(&key) { *t = new.clone(); continue; }
+            let changes: Vec<_> = t.slots.iter().map(|slot| self.path(&slot.dev.sound)).collect::<Result<_, _>>()?;
+            if changes.iter().all(Option::is_none) { continue; }
+            let mut new = (**t).clone();
+            for (slot, path) in new.slots.iter_mut().zip(changes) { if let Some(path) = path { slot.dev.sound = path; } }
+            let new = Arc::new(new);
+            self.tracks.insert(key, (t.clone(), new.clone()));
+            *t = new;
+        }
+        Ok(())
+    }
+}
+
 /// Reads an SFZ instrument: the common part of the format, enough for free sample sets.
 pub fn sfz(path: &Path, get: &dyn Fn(&Path) -> Result<Arc<Sample>, String>) -> Result<Set, String> {
     sfz_inner(path, get, &|p| Ok(p.to_owned()), false)
@@ -256,11 +319,41 @@ impl MediaGuard {
     fn read(&self, p: &Path) -> Result<Sample, String> { let sample=read_inner(&self.check(p)?,Some(self.max_seconds),self.remaining())?;self.reserve((sample.l.capacity()+sample.r.capacity())*4)?;Ok(sample) }
     fn error(&self, e: &str) { let mut es = self.errors.lock().unwrap(); if es.len() < 64 && !es.iter().any(|x|x==e) { es.push(e.to_owned()); } }
 }
-pub struct Store { pub roots: Roots, have: Arc<Mutex<HashMap<Ask, Got>>>, tx: mpsc::Sender<Ask>, rx: mpsc::Receiver<(Ask, Got)>, wait: std::collections::HashSet<Ask>, guard: Option<MediaGuard> }
-fn fetch(a: &Ask, roots: &Roots, have: &Mutex<HashMap<Ask, Got>>, guard: Option<&MediaGuard>) -> Got {
-    if let Some(g) = have.lock().unwrap().get(a) { return g.clone(); }
+// A media name is scoped to the root it was written against. In particular,
+// two projects may both contain "./Audio/voice.wav" but mean different files.
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+pub struct MediaKey { ask: Ask, base: Option<PathBuf> }
+impl Ask {
+    pub(crate) fn name(&self) -> &str { match self { Ask::Sample(n) | Ask::Fit(n, ..) | Ask::Set(n) => n } }
+    fn base<'a>(&self, roots: &'a Roots) -> Option<&'a Path> {
+        let n = self.name();
+        if n.starts_with("./") { roots.song.as_deref() }
+        else if n.starts_with("@/") { Some(&roots.library) }
+        else { None }
+    }
+}
+impl MediaKey {
+    fn new(ask: &Ask, roots: &Roots) -> Self { Self { ask: ask.clone(), base: ask.base(roots).map(Path::to_path_buf) } }
+    fn current(&self, roots: &Roots) -> bool { self.base.as_deref() == self.ask.base(roots) }
+}
+pub type MediaCache = HashMap<MediaKey, Got>;
+struct FileJob { key: MediaKey, roots: Roots }
+pub struct Store {
+    pub roots: Roots,
+    have: Arc<Mutex<MediaCache>>,
+    tx: mpsc::Sender<FileJob>,
+    rx: mpsc::Receiver<(MediaKey, Got)>,
+    wait: std::collections::HashSet<MediaKey>,
+    failed: HashMap<MediaKey, (Got, std::time::Instant)>,
+    guard: Option<MediaGuard>,
+}
+fn fetch(a: &Ask, roots: &Roots, have: &Mutex<MediaCache>, guard: Option<&MediaGuard>) -> Got {
+    let key = MediaKey::new(a, roots);
+    if let Some(g) = have.lock().unwrap().get(&key) { return g.clone(); }
     let read_file = |p: &Path| match guard { Some(g) => g.read(p), None => read(p) };
-    let g = match a {
+    let g = if a.name().starts_with("./") && roots.song.is_none() {
+        Got::Failed("Project-relative media has no project folder".into())
+    } else { match a {
         Ask::Sample(n) => match read_file(&roots.find(n)) { Ok(s) => Got::Sample(Arc::new(s)), Err(e) => Got::Failed(e) },
         Ask::Fit(n, ratio, semis, rev, tempo) => match fetch(&Ask::Sample(n.clone()), roots, have, guard) { Got::Sample(s) => {
             let ratio_f = *ratio as f64 / 1e6;
@@ -289,27 +382,82 @@ fn fetch(a: &Ask, roots: &Roots, have: &Mutex<HashMap<Ask, Got>>, guard: Option<
                 match guard { Some(g) => sfz_checked(&path, &get, &|p|g.check(p)), None => sfz(&path, &get) }
             }; match r { Ok(s) => Got::Set(Arc::new(s)), Err(e) => Got::Failed(e) }
         }
-    };
-    if let Got::Failed(e) = &g { if let Some(check) = guard { check.error(e); } } else { have.lock().unwrap().insert(a.clone(), g.clone()); }
+    } };
+    if let Got::Failed(e) = &g { if let Some(check) = guard { check.error(e); } } else { have.lock().unwrap().insert(key, g.clone()); }
     g
 }
 impl Store {
     pub fn new(roots: Roots) -> Store { Self::new_guarded(roots, None) }
     pub fn new_guarded(roots: Roots, guard: Option<MediaGuard>) -> Store {
-        let (tx, jobs) = mpsc::channel::<Ask>(); let (out, rx) = mpsc::channel(); let have: Arc<Mutex<HashMap<Ask, Got>>> = Default::default(); let jobs = Arc::new(Mutex::new(jobs));
-        for i in 0..3 { let (j, o, h, r, g) = (jobs.clone(), out.clone(), have.clone(), roots.clone(), guard.clone()); thread::Builder::new().name(format!("files {i}")).spawn(move || loop {
-            let a = match j.lock().unwrap().recv() { Ok(a) => a, Err(_) => return }; let got = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| fetch(&a, &r, &h, g.as_ref()))).unwrap_or(Got::Failed("could not read it".into()));
-            if let (Some(g), Got::Failed(e)) = (&g, &got) { g.error(e); } if o.send((a, got)).is_err() { return; }
-        }).unwrap(); }
-        Store { roots, have, tx, rx, wait: Default::default(), guard }
+        let (tx, jobs) = mpsc::channel::<FileJob>(); let (out, rx) = mpsc::channel(); let have: Arc<Mutex<MediaCache>> = Default::default(); let jobs = Arc::new(Mutex::new(jobs));
+        for i in 0..3 {
+            let (j, o, h, g) = (jobs.clone(), out.clone(), have.clone(), guard.clone());
+            thread::Builder::new().name(format!("files {i}")).spawn(move || loop {
+                let FileJob { key, roots } = match j.lock().unwrap().recv() { Ok(a) => a, Err(_) => return };
+                // A worker may start before any song opens; only the root at
+                // request time is valid for this job, never its startup root.
+                let got = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| fetch(&key.ask, &roots, &h, g.as_ref()))).unwrap_or(Got::Failed("could not read it".into()));
+                if let (Some(g), Got::Failed(e)) = (&g, &got) { g.error(e); }
+                if o.send((key, got)).is_err() { return; }
+            }).unwrap();
+        }
+        Store { roots, have, tx, rx, wait: Default::default(), failed: Default::default(), guard }
     }
-    /// What is there already, else it is asked for and arrives through [`Store::news`].
-    pub fn get(&mut self, a: &Ask) -> Option<Got> { if let Some(g) = self.have.lock().unwrap().get(a) { return Some(g.clone()); } if self.wait.insert(a.clone()) { let _ = self.tx.send(a.clone()); } None }
+    /// Switch projects without carrying the previous project's relative media
+    /// into the new one. Absolute and library media remain reusable.
+    pub fn set_song_root(&mut self, song: Option<PathBuf>) -> bool {
+        if self.roots.song == song { return false; }
+        self.roots.song = song;
+        self.prune_scopes();
+        true
+    }
+    fn prune_scopes(&mut self) {
+        let roots = &self.roots;
+        self.have.lock().unwrap().retain(|k, _| k.current(roots));
+        self.wait.retain(|k| k.current(roots));
+        self.failed.retain(|k, _| k.current(roots));
+    }
+    /// What is there already, else ask for it with the current root snapshot.
+    pub fn get(&mut self, a: &Ask) -> Option<Got> {
+        let key = MediaKey::new(a, &self.roots);
+        if let Some(g) = self.have.lock().unwrap().get(&key) { return Some(g.clone()); }
+        // Do not schedule missing-file reads every UI frame, but allow them to
+        // be retried (for example after the file has been restored).
+        if let Some((g, at)) = self.failed.get(&key) && at.elapsed() < std::time::Duration::from_secs(1) { return Some(g.clone()); }
+        self.failed.remove(&key);
+        if self.wait.insert(key.clone()) && self.tx.send(FileJob { key: key.clone(), roots: self.roots.clone() }).is_err() {
+            self.wait.remove(&key);
+            return Some(Got::Failed("could not read it".into()));
+        }
+        None
+    }
     pub fn now(&self, a: &Ask) -> Got { fetch(a, &self.roots, &self.have, self.guard.as_ref()) }
-    pub fn news(&mut self) -> Vec<(Ask, Got)> { let v: Vec<_> = self.rx.try_iter().collect(); for (a, _) in &v { self.wait.remove(a); } v }
+    pub fn news(&mut self) -> Vec<(Ask, Got)> {
+        let mut ready = vec![];
+        let mut stale = false;
+        for (key, got) in self.rx.try_iter() {
+            self.wait.remove(&key);
+            if !key.current(&self.roots) { stale = true; continue; }
+            if matches!(&got, Got::Failed(_)) {
+                // Bound errors even in a project with a large number of absent files.
+                if self.failed.len() >= 256 {
+                    self.failed.retain(|_, (_, at)| at.elapsed() < std::time::Duration::from_secs(1));
+                    if self.failed.len() >= 256 { self.failed.clear(); }
+                }
+                self.failed.insert(key.clone(), (got.clone(), std::time::Instant::now()));
+            }
+            else { self.failed.remove(&key); }
+            ready.push((key.ask, got));
+        }
+        // A prior project's in-flight fit may have cached both its source and
+        // fitted PCM after the root changed. Drop them off the sound thread.
+        if stale { self.prune_scopes(); }
+        ready
+    }
     pub fn waiting(&self) -> usize { self.wait.len() }
     /// Lets go of what nobody holds any more.
-    pub fn tidy(&mut self, keep: impl Fn(&Ask) -> bool) { self.have.lock().unwrap().retain(|a, _| keep(a)); }
-    pub fn put(&self, a: Ask, g: Got) { self.have.lock().unwrap().insert(a, g); }
-    pub fn sharing(&self) -> Arc<Mutex<HashMap<Ask, Got>>> { self.have.clone() }
+    pub fn tidy(&mut self, keep: impl Fn(&Ask) -> bool) { self.have.lock().unwrap().retain(|k, _| k.current(&self.roots) && keep(&k.ask)); }
+    pub fn put(&self, a: Ask, g: Got) { self.have.lock().unwrap().insert(MediaKey::new(&a, &self.roots), g); }
+    pub fn sharing(&self) -> Arc<Mutex<MediaCache>> { self.have.clone() }
+
 }

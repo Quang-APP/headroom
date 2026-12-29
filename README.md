@@ -17,6 +17,9 @@ packaging/linux.sh ~/.local/share/headroom/library dist    # the package for Lin
 
 The sounds are not in here, because they are big. The app finds them in `~/.local/share/headroom/library`, on Windows in `library` beside the program, or where `HEADROOM_LIBRARY` points. `tools/sounds` makes them again from the free recordings.
 
+Project-relative media (for example `./Audio/voice.wav`) is resolved from the opened song's folder both in live playback and export. Opening another project with the same relative filename never reuses the previous project's recording. Save As preserves references to the same source assets, using a relative name if the asset lies within the destination project (or a library-relative name for installed library media), otherwise its original absolute path. It does not copy sound files; keep a project-relative `Audio` folder beside the song when moving or sharing a portable project. Missing media is marked with a warning and restored files are retried at bounded intervals. Replacing a sound with a different file never plays the previous source while the replacement loads.
+
+
 For Windows, on Linux: `rustup target add x86_64-pc-windows-gnu`, `sudo apt install mingw-w64 nsis`, then see `packaging/windows.sh`. On Windows itself `cargo build --release` is enough.
 
 ## Local AI agent integration (MCP)

@@ -252,9 +252,44 @@ impl Studio {
     }
 
     pub fn load(&mut self, p: &Path) { match std::fs::read_to_string(p).map_err(|e| e.to_string()).and_then(|s| Song::read(&s)) { Ok(s) => { self.put_song(s, Some(p.into())); self.remember(p); } Err(e) if e == "newer" => self.tell_bad(tr("This song was made with a newer version of the app.")), Err(e) => self.tell_bad(format!("{} {e}", tr("This file can't be opened."))) } }
-    pub fn put_song(&mut self, s: Song, path: Option<PathBuf>) { self.hear_stop(); self.play(false); self.engine.send(Cmd::Panic); self.panels.clear(); self.picked.clear(); self.clips.clear(); self.rack.keep(|_| false); self.engine.store.roots.song = path.as_ref().and_then(|p| p.parent().map(Into::into)); self.song = s; self.path = path; self.kept = self.song.clone(); self.undo = Undo::new(&self.song); self.touched = None; self.dirty_since = None; self.pat = self.song.patterns[0].id; self.ch = self.song.channels.first().map_or(0, |c| c.id); self.track = MASTER; self.brush = What::Pattern(self.pat); let m = if self.song.clips.is_empty() { Mode::Pattern(self.pat) } else { Mode::Song }; self.engine.sync(&Song::new(), Mode::Song); self.engine.tick(); self.engine.sync(&self.song, m); self.engine.seek(0.0); }
+    pub fn put_song(&mut self, s: Song, path: Option<PathBuf>) { self.hear_stop(); self.play(false); self.try_stop(); self.peaks.clear(); self.engine.send(Cmd::Panic); self.panels.clear(); self.picked.clear(); self.clips.clear(); self.rack.keep(|_| false); self.engine.store.set_song_root(path.as_ref().and_then(|p| p.parent().map(Into::into))); self.song = s; self.path = path; self.kept = self.song.clone(); self.undo = Undo::new(&self.song); self.touched = None; self.dirty_since = None; self.pat = self.song.patterns[0].id; self.ch = self.song.channels.first().map_or(0, |c| c.id); self.track = MASTER; self.brush = What::Pattern(self.pat); let m = if self.song.clips.is_empty() { Mode::Pattern(self.pat) } else { Mode::Song }; self.engine.sync(&Song::new(), Mode::Song); self.engine.tick(); self.engine.sync(&self.song, m); self.engine.seek(0.0); }
     fn remember(&mut self, p: &Path) { self.prefs.recent.retain(|r| r != p); self.prefs.recent.insert(0, p.into()); self.prefs.recent.truncate(12); self.prefs.last_dir = p.parent().map(Into::into); }
-    pub fn save_to(&mut self, p: &Path) { self.keep_states(); self.song.name = files::nice(p); self.undo.amend(&self.song); match files::put(p, self.song.write().as_bytes()) { Ok(()) => { self.kept = self.song.clone(); self.path = Some(p.into()); self.engine.store.roots.song = p.parent().map(Into::into); self.dirty_since = None; let _ = std::fs::remove_file(files::autosave_file()); self.remember(p); self.tell(tr("Saved")); if let Some(Asked::Lose(a)) = self.asked.take() { self.act_now(a); } } Err(e) => self.tell_bad(format!("{} {e}", tr("Couldn't save."))) } }
+    pub fn save_to(&mut self, p: &Path) {
+        self.keep_states();
+        self.commit();
+        let mut writing = self.song.clone();
+        writing.name = files::nice(p);
+        let mut roots = self.engine.store.roots.clone();
+        roots.song = p.parent().map(Into::into);
+        let prepared = (|| -> Result<_, String> {
+            let mut rebase = engine::files::MediaRebase::new(&self.engine.store.roots, &roots)?;
+            if !rebase.changed() { return Ok(None); }
+            rebase.apply(&mut writing)?;
+            Ok(Some(self.undo.mapped(|s| rebase.apply(s))?))
+        })();
+        let history = match prepared { Ok(h) => h, Err(e) => { self.tell_bad(format!("{} {e}", tr("Couldn't save."))); return; } };
+        match files::put(p, writing.write().as_bytes()) {
+            Ok(()) => {
+                self.song = writing;
+                if let Some(history) = history { self.undo = history; }
+                self.undo.amend(&self.song);
+                self.kept = self.song.clone();
+                self.path = Some(p.into());
+                if self.engine.store.set_song_root(roots.song) {
+                    self.try_stop();
+                    self.peaks.clear();
+                    let mode = self.good_mode();
+                    self.engine.sync(&self.song, mode);
+                }
+                self.dirty_since = None;
+                let _ = std::fs::remove_file(files::autosave_file());
+                self.remember(p);
+                self.tell(tr("Saved"));
+                if let Some(Asked::Lose(a)) = self.asked.take() { self.act_now(a); }
+            }
+            Err(e) => self.tell_bad(format!("{} {e}", tr("Couldn't save.")))
+        }
+    }
     fn letter(&mut self, m: Mail) { match m { Mail::Open(p) => self.act(Act::OpenAt(p)), Mail::SaveTo(p) => { let p = if p.extension().is_some_and(|e| e == crate::EXT) { p } else { let mut s = p.into_os_string(); s.push("."); s.push(crate::EXT); s.into() }; self.save_to(&p); } Mail::Exported(r) => { self.jobs.retain(|j| j.what != "Exporting"); match r { Ok(p) => { let n = p.file_name().unwrap_or_default().to_string_lossy().to_string(); self.offer(format!("{} {n}", tr("Exported")), "Show", Act::Reveal(p)); } Err(e) if e == "stopped" => {} Err(e) => self.tell_bad(e) } } Mail::Stems(r) => self.letter(Mail::Exported(r)), Mail::Folder(p) => { if !self.prefs.folders.contains(&p) { self.prefs.folders.push(p); } self.lib = Library::new(&library_dir(), &self.prefs.folders); } Mail::PluginFolder(p) => { if !self.prefs.plugin_folders.contains(&p) { self.prefs.plugin_folders.push(p); } self.act(Act::Scan(false)); } Mail::Scanned(k) => { let new = self.known != k; self.known = k; self.scanning = None; self.scan_rx = None; let _ = files::put(&desk::config().join("plugins.json"), &serde_json::to_vec(&self.known).unwrap_or_default()); let n: usize = self.known.values().map(|s| s.found.len()).sum(); if new || self.prefs.shelf == Shelf::Plugins { self.tell(tr("{n} plugins found").replace("{n}", &n.to_string())) }; } Mail::ExportTo(p) => files::start_export(self, p), Mail::Replace(id, p) => self.replace(id, &Cargo::File(p)), Mail::Measured(_) => {}, Mail::McpRoot(p) => { if matches!(self.asked, Some(Asked::Mcp)) && let Some(setup) = &mut self.mcp_setup { setup.pick_root(p); } }, Mail::McpBinary(p) => { if matches!(self.asked, Some(Asked::Mcp)) && let Some(setup) = &mut self.mcp_setup { setup.pick_binary(p); } } } }
     /// Shows the system's file window without stopping the app.
     pub fn choose(&mut self, a: desk::Ask, f: impl FnOnce(PathBuf) -> Mail + Send + 'static) { let tx = self.mail.0.clone(); let ctx = self.ctx.clone(); std::thread::spawn(move || { if let Some(p) = desk::choose(&a) { let _ = tx.send(f(p)); if let Some(c) = ctx { c.request_repaint(); } } }); }

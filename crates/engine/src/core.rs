@@ -153,7 +153,7 @@ impl Core {
             Cmd::Seek(t) => { self.tick = t.max(0.0); self.jump = true; if self.playing { self.hush(); } self.shared.put_tick(self.tick); }
             Cmd::Live(ch, ev) => self.live(ch, ev),
             Cmd::Load(id, m) => { let mut m = Some(m); let find = self.plan.chans.iter_mut().find(|c| c.id == id).and_then(|c| c.state.as_mut()).and_then(|s| s.unit.as_mut()); if let Some(u) = find { m = Some(u.dev.load(m.take().unwrap())); } if let Some(m) = m { self.throw(Trash::Mat(m)); } }
-            Cmd::Wave(id, w) => { let mut w = w; if let Some(s) = self.plan.chans.iter_mut().find(|c| c.id == id).and_then(|c| c.state.as_mut()) { std::mem::swap(&mut s.wave, &mut w); } self.throw(Trash::Wave(w)); }
+            Cmd::Wave(id, w) => { let mut w = w; if let Some(s) = self.plan.chans.iter_mut().find(|c| c.id == id).and_then(|c| c.state.as_mut()) { std::mem::swap(&mut s.wave, &mut w); if s.wave.is_none() { s.tapes = Default::default(); } } self.throw(Trash::Wave(w)); }
             Cmd::Try(s, v) => { let old = std::mem::replace(&mut self.tries, s); self.try_pos = 0.0; self.try_g = 0.0; self.try_vol = v; self.throw(Trash::Wave(old)); }
             Cmd::Click(on) => self.click = on, Cmd::Record(on) => self.recording = on, Cmd::CountIn(b) => { self.count = b as f64 * self.plan.beat; }
             Cmd::Wide(on) => self.wide = on,
