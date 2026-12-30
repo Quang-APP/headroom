@@ -15,4 +15,6 @@ A native Rust music studio for Linux and Windows, in English and Vietnamese.
 
 **Linux:** Extract the release and run `./install.sh` (no sudo).
 
+**Windows x64:** Download and run `headroom-*-windows-x64-setup.exe`. Installs for your user, with the MCP companion and Start menu shortcut. Close Headroom and connected AI clients before upgrading; songs, settings and sound libraries are retained.
+
 [GPL-3.0-or-later](LICENSE) · [Third-party licenses](LICENSES.md)

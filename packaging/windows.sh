@@ -9,9 +9,12 @@ root=$(cd "$(dirname "$0")/.." && pwd); lib=$(cd "$1" && pwd); mkdir -p "$2"; ou
 exe=${HEADROOM_EXE:-$root/target/x86_64-pc-windows-gnu/release/headroom.exe}; mcp=${HEADROOM_MCP_EXE:-$(dirname "$exe")/headroom-mcp.exe}; v=$(sed -n 's/^version = "\(.*\)"/\1/p' "$root/Cargo.toml" | head -1)
 cd "$root/packaging/windows"
 # AIRWINDOWS names the plugin file built for Windows with tools/airwindows.
-makensis -V2 ${AIRWINDOWS:+"-DAIR=$AIRWINDOWS"} "-DEXE=$exe" "-DMCP=$mcp" "-DMCPDOC=$root/MCP.md" "-DLIB=$lib" "-DLICENSES=$root/LICENSES.md" "-DOUT=$out/headroom-$v-windows-x64-setup.exe" "-DVERSION=$v" headroom.nsi
+[ -f "$exe" ] && [ -f "$mcp" ]
+examples=""
+if [ -d "$lib/Examples" ] && [ -n "$(find "$lib/Examples" -type f -print -quit)" ]; then examples="$lib/Examples"; fi
+makensis -V2 -INPUTCHARSET UTF8 ${AIRWINDOWS:+"-DAIR=$AIRWINDOWS"} ${examples:+"-DEXAMPLES=$examples"} "-DEXE=$exe" "-DMCP=$mcp" "-DMCPDOC=$root/MCP.md" "-DLICENSE=$root/LICENSE" "-DREADME=$root/README.md" "-DLICENSES=$root/LICENSES.md" "-DOUT=$out/headroom-$v-windows-x64-setup.exe" "-DVERSION=$v" headroom.nsi
 if [ "${3:-}" = sounds ]; then
     work=$(mktemp -d); (cd "$lib" && tar -cf - --exclude=./Plugins --exclude=./Examples --exclude='./.*' .) | tar -xf - -C "$work"
-    makensis -V2 "-DLIB=$work" "-DOUT=$out/headroom-sounds-1-windows-setup.exe" sounds.nsi
+    makensis -V2 -INPUTCHARSET UTF8 "-DLIB=$work" "-DOUT=$out/headroom-sounds-1-windows-setup.exe" sounds.nsi
 fi
 ls -la "$out"

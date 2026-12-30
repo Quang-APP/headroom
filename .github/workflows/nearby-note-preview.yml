@@ -24,8 +24,19 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libgl1-mesa-dev libgl1-mesa-dri libglx-mesa0 libxcb-xkb1 xvfb xauth
       - name: Test audio and sequencing
         run: cargo test --locked -p dsp -p song -p engine -p headroom-mcp -p headroom-mcp-setup -p headroom --lib --tests
-      - name: Build release
+      - name: Build Linux release
+        if: runner.os == 'Linux'
         run: cargo build --locked --release -p headroom -p headroom-mcp
+      - name: Build Windows x64 release with static CRT
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          cargo build --locked --release --target x86_64-pc-windows-msvc -p headroom -p headroom-mcp
+          if ($LASTEXITCODE -ne 0) { throw 'Windows release build failed' }
+          New-Item -ItemType Directory -Force target/release | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/headroom.exe,target/x86_64-pc-windows-msvc/release/headroom-mcp.exe -Destination target/release -Force
       - name: Native UI and asynchronous import smoke
         if: runner.os == 'Linux'
         shell: bash
@@ -60,12 +71,62 @@ jobs:
           "$check/home/.local/bin/headroom-mcp" --version
           python "$GITHUB_WORKSPACE/tools/mcp_smoke.py" "$check/home/.local/bin/headroom-mcp"
           cargo run --manifest-path "$GITHUB_WORKSPACE/Cargo.toml" --locked --release -p headroom-mcp-setup --example verify -- "$check/home/.local/bin/headroom-mcp"
-      - name: Package Windows preview
+      - name: Compile Windows x64 per-user installer
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Path preview
-          Copy-Item target/release/headroom.exe, target/release/headroom-mcp.exe, LICENSE, LICENSES.md, README.md, MCP.md -Destination preview
+          $ErrorActionPreference = 'Stop'
+          $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe'
+          if (-not (Test-Path -LiteralPath $nsis)) {
+            choco install nsis -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'NSIS installation failed' }
+          }
+          if (-not (Test-Path -LiteralPath $nsis)) {
+            $nsis = Join-Path $env:ProgramFiles 'NSIS\makensis.exe'
+          }
+          if (-not (Test-Path -LiteralPath $nsis)) { throw 'NSIS compiler not found' }
+          $v = [regex]::Match((Get-Content -Raw Cargo.toml), '(?m)^version = "([^"]+)"').Groups[1].Value
+          if (-not $v) { throw 'Missing version' }
+          $root = (Get-Location).Path
+          $preview = Join-Path $root 'preview'
+          New-Item -ItemType Directory -Force -Path $preview | Out-Null
+          $out = Join-Path $preview "headroom-$v-windows-x64-setup.exe"
+          $nsisArgs = @('/V3','/INPUTCHARSET','UTF8',"/DVERSION=$v","/DOUT=$out",
+                    "/DEXE=$root\target\release\headroom.exe","/DMCP=$root\target\release\headroom-mcp.exe",
+                    "/DMCPDOC=$root\MCP.md","/DLICENSES=$root\LICENSES.md",
+                    "/DLICENSE=$root\LICENSE","/DREADME=$root\README.md",'headroom.nsi')
+          Push-Location packaging/windows
+          try {
+            & $nsis @nsisArgs
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $out)) { throw 'Windows installer build failed' }
+          } finally { Pop-Location }
+      # A hosted VM often has no hardware GL driver. Use the official MSYS2
+      # Mesa software driver only during native-window QA; never ship these DLLs.
+      - uses: msys2/setup-msys2@v2
+        id: mesa
+        if: runner.os == 'Windows'
+        with:
+          msystem: UCRT64
+          release: false
+          update: true
+          install: mingw-w64-ucrt-x86_64-mesa
+      - name: Verify installed Windows GUI, MCP, reinstall and uninstall
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          MSYS2_LOCATION: ${{ steps.mesa.outputs.msys2-location }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = [regex]::Match((Get-Content -Raw Cargo.toml), '(?m)^version = "([^"]+)"').Groups[1].Value
+          $mesaBin = Join-Path $env:MSYS2_LOCATION 'ucrt64\bin'
+          & ./tools/windows_installer_smoke.ps1 -Installer "preview/headroom-$v-windows-x64-setup.exe" -BuildDirectory target/release -OutputDirectory "$env:RUNNER_TEMP/headroom-windows-qa" -Version $v -MesaBin $mesaBin
+          if ($LASTEXITCODE -ne 0) { throw 'Windows installer smoke failed' }
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'Windows'
+        with:
+          name: headroom-windows-qa
+          path: ${{ runner.temp }}/headroom-windows-qa/
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
           name: headroom-package-${{ runner.os }}
@@ -74,7 +135,7 @@ jobs:
           retention-days: 14
 
 
-  release-linux:
+  release:
     needs: build
     runs-on: ubuntu-24.04
     if: github.ref == 'refs/heads/main'
@@ -86,7 +147,11 @@ jobs:
         with:
           name: headroom-package-Linux
           path: release
-      - name: Publish verified Linux installer
+      - uses: actions/download-artifact@v4
+        with:
+          name: headroom-package-Windows
+          path: release
+      - name: Publish verified Linux and Windows installers
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -100,11 +165,11 @@ jobs:
             exit 0
           fi
           cd release
-          sha256sum headroom-*-linux-x86_64.tar.gz > SHA256SUMS.txt
+          sha256sum headroom-*-linux-x86_64.tar.gz headroom-*-windows-x64-setup.exe > SHA256SUMS.txt
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release already published; preserving its assets."
             exit 0
           fi
-          gh release create "$tag" headroom-*-linux-x86_64.tar.gz SHA256SUMS.txt \
-            --target "$GITHUB_SHA" --latest --title "Headroom $version (Linux)" \
-            --notes "Verified Linux x86_64 installer. Extract the archive and run ./install.sh as your normal user. Includes the on-demand local Headroom MCP server, native Connect to AI settings, and configuration guide (MCP.md). Existing sound libraries are retained; additional sounds and plugins are not bundled in this build."
+          gh release create "$tag" headroom-*-linux-x86_64.tar.gz headroom-*-windows-x64-setup.exe SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --latest --title "Headroom $version (Linux & Windows)" \
+            --notes "Verified Linux and Windows x64 packages. Linux: extract the archive and run ./install.sh as your normal user. Windows: run the setup.exe; no administrator permission required. Close Headroom and AI clients using MCP before upgrading. Both include the on-demand local MCP server and setup guide. Songs, settings and existing sound libraries are retained; additional sounds/plugins are not bundled."
