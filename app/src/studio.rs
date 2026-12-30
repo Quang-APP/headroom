@@ -39,7 +39,7 @@ pub enum Mail { Open(PathBuf), SaveTo(PathBuf), Exported(Result<PathBuf, String>
 #[derive(Clone, Debug, PartialEq)] pub enum Cargo { File(PathBuf), Kind(String, Option<usize>), Plugin(rack::Found), Pattern(Id), Curve(Id), Audio(Id) }
 
 pub struct Studio {
-    pub song: Song, pub undo: Undo, pub path: Option<PathBuf>, saved_disk: Option<String>, kept: Song, pub prefs: Prefs, written: Prefs,
+    pub song: Song, pub undo: Undo, pub path: Option<PathBuf>, saved_disk: Option<String>, kept: Song, pub prefs: Prefs, preferences: crate::preferences::Store,
     pub engine: Engine, line: Option<Line>, parked: Option<engine::Core>, pub trouble: Option<String>, pub rack: Arc<Rack>, pub known: scan::Known, pub scanning: Option<(usize, usize, String)>, scan_rx: Option<mpsc::Receiver<(usize, usize, String)>>,
     pub pat: Id, pub ch: Id, pub track: Id, pub brush: What, pub tool: Tool, pub panels: Vec<Panel>, pub picked: HashSet<usize>, pub clips: HashSet<Id>, pub toasts: Vec<Toast>, pub jobs: Vec<Job>, pub asked: Option<Asked>,
     pub playing: bool, pub recording: bool, pub count: bool, pub lib: Library, pub search: String, pub cargo: Option<Cargo>, touched: Option<(&'static str, Option<u64>)>, pub mail: (mpsc::Sender<Mail>, mpsc::Receiver<Mail>), pub midi: Option<engine::midi::Midi>, pub held: HashMap<egui::Key, (Id, u8)>, pub down: HashMap<u8, f32>, open_notes: HashMap<(Id,u8), (Id,bool,f64,f32)>, tape: Option<Tape>, seen_overruns: [u32;4], pending_imports: std::collections::VecDeque<PendingImport>, import_group:u64, importing_group:u64, import_tick:i64,
@@ -63,12 +63,13 @@ fn prefs_file() -> PathBuf { desk::config().join("settings.json") }
 
 impl Studio {
     pub fn new() -> Studio {
-        let prefs: Prefs = std::fs::read(prefs_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default(); i18n::set(prefs.lang);
+        let (preferences, prefs, warning) = crate::preferences::Store::open(prefs_file()); i18n::set(prefs.lang);
         let exe = std::env::current_exe().unwrap_or_else(|_| "headroom".into()); let rack = Rack::new(exe); let lib = library_dir(); *rack.roots.lock().unwrap() = vec![("".into(), lib.clone())];
         let threads = if prefs.threads > 0 { prefs.threads } else { std::thread::available_parallelism().map_or(1, |n| engine::io::automatic_workers(n.get())) }; let frames = prefs.frames;
         let (engine, core) = Engine::new(48000.0, threads, Roots { library: lib.clone(), song: None }, rack.clone(), false, move || { desk::hurry(frames, 48000); });
         let mut engine = engine; let midi = engine.midi.take().map(engine::midi::Midi::open); let mut song = files::fresh(); let known: scan::Known = std::fs::read(desk::config().join("plugins.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default(); let undo = Undo::new(&song); let (pat, ch) = (song.patterns[0].id, song.channels.first().map_or(0, |c| c.id)); song.name.clear();
-        let mut s = Studio { kept: song.clone(), undo, path: None, saved_disk: None, written: prefs.clone(), engine, line: None, parked: Some(core), trouble: None, rack, known, scanning: None, scan_rx: None, pat, ch, track: MASTER, brush: What::Pattern(pat), tool: Tool::Draw, panels: vec![], picked: HashSet::new(), clips: HashSet::new(), toasts: vec![], jobs: vec![], asked: None, playing: false, recording: false, count: false, lib: Library::new(&lib, &prefs.folders), search: String::new(), cargo: None, touched: None, mail: mpsc::channel(), midi, held: HashMap::new(), down: HashMap::new(), open_notes: HashMap::new(), tape: None, seen_overruns:[0;4], pending_imports:Default::default(), import_group:0, importing_group:0, import_tick:0, hearing: None, last_vel: 0.8, last_len: STEP, last_clip: 0, board: vec![], clip_board: vec![], retried: Instant::now(), lost: None, autosaved: Instant::now(), dirty_since: None, quit: false, peaks: HashMap::new(), ctx: None, trying: None, wait_try: None, export: Default::default(), touches: HashMap::new(), last_touch: None, edited_at: HashMap::new(), learned: None, started: Instant::now(), measure: None, mcp_setup: None, prefs, song };
+        let mut s = Studio { kept: song.clone(), undo, path: None, saved_disk: None, preferences, engine, line: None, parked: Some(core), trouble: None, rack, known, scanning: None, scan_rx: None, pat, ch, track: MASTER, brush: What::Pattern(pat), tool: Tool::Draw, panels: vec![], picked: HashSet::new(), clips: HashSet::new(), toasts: vec![], jobs: vec![], asked: None, playing: false, recording: false, count: false, lib: Library::new(&lib, &prefs.folders), search: String::new(), cargo: None, touched: None, mail: mpsc::channel(), midi, held: HashMap::new(), down: HashMap::new(), open_notes: HashMap::new(), tape: None, seen_overruns:[0;4], pending_imports:Default::default(), import_group:0, importing_group:0, import_tick:0, hearing: None, last_vel: 0.8, last_len: STEP, last_clip: 0, board: vec![], clip_board: vec![], retried: Instant::now(), lost: None, autosaved: Instant::now(), dirty_since: None, quit: false, peaks: HashMap::new(), ctx: None, trying: None, wait_try: None, export: Default::default(), touches: HashMap::new(), last_touch: None, edited_at: HashMap::new(), learned: None, started: Instant::now(), measure: None, mcp_setup: None, prefs, song };
+        if let Some(warning) = warning { eprintln!("Headroom preferences: {warning}"); s.tell_bad(tr("Some settings could not be read. Valid settings were kept.")); }
         s.open_line(); s.engine.shared.hand_pattern.store(pat,Relaxed); s.engine.sync(&s.song, Mode::Pattern(pat)); s.engine.send(Cmd::Click(s.prefs.click)); s
     }
 
@@ -226,7 +227,6 @@ impl Studio {
         if let Some(r) = &self.scan_rx { while let Ok(x) = r.try_recv() { self.scanning = Some(x); } }
         self.engine.shared.hand.store(self.ch, Relaxed);self.engine.shared.hand_pattern.store(self.pat,Relaxed);
         self.hearing(); self.measuring(); if self.dirty_since.is_some() && self.autosaved.elapsed().as_secs() > 45 { self.autosave(); }
-        if self.prefs != self.written { self.written = self.prefs.clone(); let _ = std::fs::create_dir_all(desk::config()); let _ = files::put(&prefs_file(), &serde_json::to_vec_pretty(&self.prefs).unwrap_or_default()); }
         self.revive();
         self.playing || self.recording || self.measure.is_some() || self.trying.is_some() || self.hearing.is_some() || !self.down.is_empty() || self.scanning.is_some() || !self.jobs.is_empty() || !self.pending_imports.is_empty()
     }
@@ -354,7 +354,17 @@ impl Studio {
         Act::Close(id) => { self.panels.retain(|p| p.id != id); } Act::CollectStates => self.keep_states(),
     } }
     fn flip(&mut self, d: Dock) { if self.prefs.show_dock && self.prefs.dock == d { if self.prefs.show_list { self.prefs.show_dock = false; } } else { self.show_dock(d); } }
-    pub fn leave(&mut self) { self.play(false); if let Some(l) = self.line.take() { l.close(); } if !self.dirty() || self.quit { let _ = std::fs::remove_file(files::autosave_file()); } }
+    pub fn flush_prefs(&mut self, force: bool) {
+        let failed = self.preferences.failed();
+        if let Some(result) = self.preferences.flush(&self.prefs, force) {
+            match result {
+                Ok(()) if failed => self.tell(tr("Settings saved.")),
+                Err(e) if !failed || force => { eprintln!("Headroom settings: {e}"); self.tell_bad(tr("Settings could not be saved. Retrying; check the settings folder.")); }
+                _ => {}
+            }
+        }
+    }
+    pub fn leave(&mut self) { self.flush_prefs(true); self.play(false); if let Some(l) = self.line.take() { l.close(); } if !self.dirty() || self.quit { let _ = std::fs::remove_file(files::autosave_file()); } }
 }
 /// Marks a plugin whose window should open once it is there.
 const FACE: Id = 1 << 31;

@@ -4,6 +4,7 @@ pub mod files;
 pub mod i18n;
 pub mod library;
 pub mod presets;
+mod preferences;
 pub mod shell;
 pub mod studio;
 pub mod ui;

@@ -34,8 +34,8 @@ impl eframe::App for App {
         let ctx = ui.ctx().clone(); let st = &mut self.st;
         if self.first { self.first = false; if let Some(p) = self.open.take() { st.act_now(Act::OpenAt(p)); } else if let Some((p, name)) = crate::files::lost() { st.asked = Some(crate::studio::Asked::Recover(p, name)); } else if st.prefs.seen.insert("tour".into()) { st.asked = Some(crate::studio::Asked::Tour); } st.act_now(Act::Scan(false)); if let Some(e) = st.trouble.clone() { st.tell_bad(crate::i18n::find(&e).to_owned()); } }
         if (ctx.zoom_factor() - st.prefs.scale).abs() > 0.01 { ctx.set_zoom_factor(st.prefs.scale); }
-        let (max, full, size, focus, close) = ctx.input(|i| { let v = i.viewport(); (v.maximized.unwrap_or(false), v.fullscreen.unwrap_or(false), i.content_rect().size(), v.focused.unwrap_or(true), v.close_requested()) });
-        self.win.maximized = max; self.win.full = full; self.win.focused = focus; if !max && !full { st.prefs.size = [size.x.round() * st.prefs.scale, size.y.round() * st.prefs.scale]; } st.prefs.max = max;
+        let (max, full, minimized, size, focus, close) = ctx.input(|i| { let v = i.viewport(); (v.maximized.unwrap_or(st.prefs.max), v.fullscreen.unwrap_or(false), v.minimized.unwrap_or(false), i.content_rect().size(), v.focused.unwrap_or(true), v.close_requested()) });
+        self.win.maximized = max; self.win.full = full; self.win.focused = focus; if !max && !full && !minimized { let z = ctx.zoom_factor(); let size = [(size.x * z).round(), (size.y * z).round()]; if size[0] >= 980.0 && size[1] >= 620.0 { st.prefs.size = size; } } if !full && !minimized { st.prefs.max = max; }
         if close && !st.quit { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); st.act(Act::Quit); }
         let moving = st.tick();
         ui::show(ui, st, &mut self.win); st.commit();
@@ -46,6 +46,7 @@ impl eframe::App for App {
         if st.quit { ctx.send_viewport_cmd(V::Close); }
         ctx.request_repaint_after(Duration::from_millis(if moving { if focus { 8 } else { 33 } } else { 200 }));
         if let Some(s) = &mut self.shots { s.step(&ctx, st); }
+        st.flush_prefs(st.quit);
     }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { self.st.leave(); }
 }

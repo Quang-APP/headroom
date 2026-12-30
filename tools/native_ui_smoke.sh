@@ -34,7 +34,7 @@ wait .2
 shot $out/05-editor-vi-compact.ppm
 quit
 EOF
-timeout 60 xvfb-run -a -s '-screen 0 1440x960x24' env HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config" XDG_DATA_HOME="$tmp/data" HEADROOM_LIBRARY="$tmp/library" HEADROOM_SCRIPT="$tmp/script" LIBGL_ALWAYS_SOFTWARE=1 "$app" >"$out/native.log" 2>&1
+timeout 60 xvfb-run -a -s '-screen 0 1440x960x24' env HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config" XDG_DATA_HOME="$tmp/data" HEADROOM_LIBRARY="$tmp/library" HEADROOM_SCRIPT="$tmp/script" LIBGL_ALWAYS_SOFTWARE=1 RUST_BACKTRACE=1 "$app" >"$out/native.log" 2>&1 || { status=$?; cat "$out/native.log" >&2; exit "$status"; }
 grep -q 'imported audio channels: 1' "$out/native.log"
 python3 - "$out" <<'PY'
 import pathlib,sys

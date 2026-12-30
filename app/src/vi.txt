@@ -4173,3 +4173,12 @@ PipeWire chưa sẵn sàng
 
 PipeWire closed the line
 PipeWire đã ngắt kết nối
+
+Some settings could not be read. Valid settings were kept.
+Không thể đọc một số cài đặt. Các cài đặt hợp lệ vẫn được giữ.
+
+Settings saved.
+Đã lưu cài đặt.
+
+Settings could not be saved. Retrying; check the settings folder.
+Không thể lưu cài đặt. Đang thử lại; hãy kiểm tra thư mục cài đặt.
