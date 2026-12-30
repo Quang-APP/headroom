@@ -1,6 +1,7 @@
 ; Makes Headroom-Setup.exe: installs for one person, without administrator rights.
 ; /S is silent, as every NSIS installer; /again opens the app afterwards, which is how the app updates itself.
-Target amd64-unicode
+; Stock official NSIS includes the Unicode x86 bootstrapper. The app payload is x64.
+Target x86-unicode
 ManifestDPIAware true
 !include "MUI2.nsh"
 !include "FileFunc.nsh"

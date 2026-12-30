@@ -38,7 +38,7 @@ function Invoke-Process([string]$Path, [string]$Arguments, [int]$TimeoutMs = 900
         return $p.ExitCode
     } finally { $p.Dispose() }
 }
-function Assert-X64PE([string]$Path) {
+function Assert-PE([string]$Path, [UInt16]$ExpectedMachine) {
     $f = [IO.File]::OpenRead($Path)
     $r = [IO.BinaryReader]::new($f)
     try {
@@ -47,7 +47,7 @@ function Assert-X64PE([string]$Path) {
         $peOffset = $r.ReadUInt32()
         $f.Position = $peOffset
         Assert ($r.ReadUInt32() -eq 0x00004550) "No PE header: $Path"
-        Assert ($r.ReadUInt16() -eq 0x8664) "Payload is not Windows x64: $Path"
+        Assert ($r.ReadUInt16() -eq $ExpectedMachine) "Incorrect PE architecture for $Path (expected machine $ExpectedMachine)"
     } finally { $r.Dispose() }
 }
 function Check-Installation {
@@ -56,8 +56,8 @@ function Check-Installation {
     foreach ($n in @('headroom.exe','headroom-mcp.exe','uninstall.exe','MCP.md','licenses.txt','LICENSE.txt','README.md')) {
         Assert (Test-Path -LiteralPath (Join-Path $installDir $n) -PathType Leaf) "Missing $n"
     }
-    Assert-X64PE $a
-    Assert-X64PE $m
+    Assert-PE $a 0x8664
+    Assert-PE $m 0x8664
     Assert ((Hash $a) -eq (Hash (Join-Path $BuildDirectory 'headroom.exe'))) 'Installed GUI differs from native build'
     Assert ((Hash $m) -eq (Hash (Join-Path $BuildDirectory 'headroom-mcp.exe'))) 'Installed MCP differs from native build'
     $reg = Get-ItemProperty -LiteralPath $uninstallKey
@@ -96,7 +96,7 @@ function Run-Gui([string]$Name,[string[]]$Commands) {
         }
     } finally { $p.Dispose(); Remove-Item Env:HEADROOM_SCRIPT -ErrorAction SilentlyContinue }
 }
-Assert-X64PE $Installer
+Assert-PE $Installer 0x014c # Stock Unicode x86 installer; the installed apps must be x64.
 Assert ((Invoke-Process $Installer '/S') -eq 0) 'Initial Windows install failed'
 Check-Installation
 Write-Host 'PASS default per-user installer: x64 GUI and MCP, version, icon, shortcut, registry, licenses'

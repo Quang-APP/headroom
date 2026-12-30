@@ -1,5 +1,6 @@
 ; Makes the installer of the sounds: recorded instruments, drums, loops and Airwindows. It changes seldom, so it comes by itself.
-Target amd64-unicode
+; Stock official NSIS includes the Unicode x86 bootstrapper. The app payload is x64.
+Target x86-unicode
 ManifestDPIAware true
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
