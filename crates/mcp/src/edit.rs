@@ -1002,7 +1002,7 @@ fn one(s: &mut Song, e: Edit, scope: &Scope, a: &mut HashMap<String, Id>) -> Res
             let t = need(s.slot(id), "effect", id)?.0.id;
             let side = sidechain.map(|x| track_id(s, x.get(a)?)).transpose()?;
             if let Some(side) = side {
-                if side == t || s.would_loop(side, t) {
+                if !s.can_sidechain(t, side) {
                     return Err("Sidechain would introduce feedback".into());
                 }
             }

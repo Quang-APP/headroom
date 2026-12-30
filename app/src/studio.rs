@@ -33,22 +33,23 @@ pub enum Act {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)] pub enum Shown { List, Rack, Roll, Mixer }
 /// What has to be asked before it happens.
 #[derive(Clone, Debug, PartialEq)] pub enum Asked { Lose(Act), Export, Settings, Mcp, Keys, Recover(PathBuf, String), Tour }
-pub enum Mail { Open(PathBuf), SaveTo(PathBuf), Exported(Result<PathBuf, String>), Stems(Result<PathBuf, String>), Folder(PathBuf), PluginFolder(PathBuf), Scanned(scan::Known), ExportTo(PathBuf), Replace(Id, PathBuf), Measured(Vec<(u32, u32, f32)>), McpRoot(PathBuf), McpBinary(PathBuf) }
+pub enum Mail { Open(PathBuf), SaveTo(PathBuf), Exported(Result<PathBuf, String>), Stems(Result<PathBuf, String>), Folder(PathBuf), PluginFolder(PathBuf), Scanned(scan::Known), ExportTo(PathBuf, files::Export), Replace(Id, PathBuf), Measured(Vec<(u32, u32, f32)>), McpRoot(PathBuf), McpBinary(PathBuf) }
 
 /// What the pointer is carrying from one part of the window to another.
 #[derive(Clone, Debug, PartialEq)] pub enum Cargo { File(PathBuf), Kind(String, Option<usize>), Plugin(rack::Found), Pattern(Id), Curve(Id), Audio(Id) }
 
 pub struct Studio {
-    pub song: Song, pub undo: Undo, pub path: Option<PathBuf>, kept: Song, pub prefs: Prefs, written: Prefs,
+    pub song: Song, pub undo: Undo, pub path: Option<PathBuf>, saved_disk: Option<String>, kept: Song, pub prefs: Prefs, written: Prefs,
     pub engine: Engine, line: Option<Line>, parked: Option<engine::Core>, pub trouble: Option<String>, pub rack: Arc<Rack>, pub known: scan::Known, pub scanning: Option<(usize, usize, String)>, scan_rx: Option<mpsc::Receiver<(usize, usize, String)>>,
     pub pat: Id, pub ch: Id, pub track: Id, pub brush: What, pub tool: Tool, pub panels: Vec<Panel>, pub picked: HashSet<usize>, pub clips: HashSet<Id>, pub toasts: Vec<Toast>, pub jobs: Vec<Job>, pub asked: Option<Asked>,
-    pub playing: bool, pub recording: bool, pub count: bool, pub lib: Library, pub search: String, pub cargo: Option<Cargo>, touched: Option<(&'static str, Option<u64>)>, pub mail: (mpsc::Sender<Mail>, mpsc::Receiver<Mail>), pub midi: Option<engine::midi::Midi>, pub held: HashMap<egui::Key, (Id, u8)>, pub down: HashMap<u8, f32>, open_notes: HashMap<u8, (f64, f32)>, tape: Option<Tape>,
+    pub playing: bool, pub recording: bool, pub count: bool, pub lib: Library, pub search: String, pub cargo: Option<Cargo>, touched: Option<(&'static str, Option<u64>)>, pub mail: (mpsc::Sender<Mail>, mpsc::Receiver<Mail>), pub midi: Option<engine::midi::Midi>, pub held: HashMap<egui::Key, (Id, u8)>, pub down: HashMap<u8, f32>, open_notes: HashMap<(Id,u8), (Id,bool,f64,f32)>, tape: Option<Tape>, seen_overruns: [u32;4], pending_imports: std::collections::VecDeque<PendingImport>, import_group:u64, importing_group:u64, import_tick:i64,
     pub hearing: Option<crate::compare::Hearing>, pub last_vel: f32, pub last_len: i64, pub last_clip: i64, pub board: Vec<Note>, pub clip_board: Vec<Clip>, retried: Instant, lost: Option<Instant>, autosaved: Instant, dirty_since: Option<Instant>, pub quit: bool, pub peaks: HashMap<(usize, usize), Arc<Vec<(f32, f32)>>>, pub ctx: Option<egui::Context>, pub trying: Option<PathBuf>, wait_try: Option<(String, f32)>, pub export: files::Export, touches: HashMap<Id, u32>, pub last_touch: Option<(Id, u32)>, edited_at: HashMap<Id, Instant>, pub learned: Option<Aim>, pub started: Instant, pub measure: Option<Measure>, pub mcp_setup: Option<crate::ui::mcp::Setup>,
 }
 /// A floating window with the controls of one device.
 #[derive(Clone, Debug)] pub struct Panel { pub id: Id, pub pos: egui::Pos2, pub born: Instant, pub tab: usize, pub fresh: bool }
 /// A recording under way.
-struct Tape { l: Vec<f32>, r: Vec<f32>, from: f64 }
+struct Tape { l: Vec<f32>, r: Vec<f32>, from: f64, dropped:u32 }
+struct PendingImport{path:PathBuf,lane:Option<u16>,tick:i64,group:u64}
 /// Looks for the shortest delay that runs clean.
 pub struct Measure { pub at: usize, pub since: Instant, pub found: Vec<engine::io::DelayProbe>, start: Option<(u32,u32)>, was: u32 }
 pub const SIZES: [u32; 6] = [32, 64, 128, 256, 512, 1024];
@@ -67,8 +68,8 @@ impl Studio {
         let threads = if prefs.threads > 0 { prefs.threads } else { std::thread::available_parallelism().map_or(1, |n| engine::io::automatic_workers(n.get())) }; let frames = prefs.frames;
         let (engine, core) = Engine::new(48000.0, threads, Roots { library: lib.clone(), song: None }, rack.clone(), false, move || { desk::hurry(frames, 48000); });
         let mut engine = engine; let midi = engine.midi.take().map(engine::midi::Midi::open); let mut song = files::fresh(); let known: scan::Known = std::fs::read(desk::config().join("plugins.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default(); let undo = Undo::new(&song); let (pat, ch) = (song.patterns[0].id, song.channels.first().map_or(0, |c| c.id)); song.name.clear();
-        let mut s = Studio { kept: song.clone(), undo, path: None, written: prefs.clone(), engine, line: None, parked: Some(core), trouble: None, rack, known, scanning: None, scan_rx: None, pat, ch, track: MASTER, brush: What::Pattern(pat), tool: Tool::Draw, panels: vec![], picked: HashSet::new(), clips: HashSet::new(), toasts: vec![], jobs: vec![], asked: None, playing: false, recording: false, count: false, lib: Library::new(&lib, &prefs.folders), search: String::new(), cargo: None, touched: None, mail: mpsc::channel(), midi, held: HashMap::new(), down: HashMap::new(), open_notes: HashMap::new(), tape: None, hearing: None, last_vel: 0.8, last_len: STEP, last_clip: 0, board: vec![], clip_board: vec![], retried: Instant::now(), lost: None, autosaved: Instant::now(), dirty_since: None, quit: false, peaks: HashMap::new(), ctx: None, trying: None, wait_try: None, export: Default::default(), touches: HashMap::new(), last_touch: None, edited_at: HashMap::new(), learned: None, started: Instant::now(), measure: None, mcp_setup: None, prefs, song };
-        s.open_line(); s.engine.sync(&s.song, Mode::Pattern(pat)); s.engine.send(Cmd::Click(s.prefs.click)); s
+        let mut s = Studio { kept: song.clone(), undo, path: None, saved_disk: None, written: prefs.clone(), engine, line: None, parked: Some(core), trouble: None, rack, known, scanning: None, scan_rx: None, pat, ch, track: MASTER, brush: What::Pattern(pat), tool: Tool::Draw, panels: vec![], picked: HashSet::new(), clips: HashSet::new(), toasts: vec![], jobs: vec![], asked: None, playing: false, recording: false, count: false, lib: Library::new(&lib, &prefs.folders), search: String::new(), cargo: None, touched: None, mail: mpsc::channel(), midi, held: HashMap::new(), down: HashMap::new(), open_notes: HashMap::new(), tape: None, seen_overruns:[0;4], pending_imports:Default::default(), import_group:0, importing_group:0, import_tick:0, hearing: None, last_vel: 0.8, last_len: STEP, last_clip: 0, board: vec![], clip_board: vec![], retried: Instant::now(), lost: None, autosaved: Instant::now(), dirty_since: None, quit: false, peaks: HashMap::new(), ctx: None, trying: None, wait_try: None, export: Default::default(), touches: HashMap::new(), last_touch: None, edited_at: HashMap::new(), learned: None, started: Instant::now(), measure: None, mcp_setup: None, prefs, song };
+        s.open_line(); s.engine.shared.hand_pattern.store(pat,Relaxed); s.engine.sync(&s.song, Mode::Pattern(pat)); s.engine.send(Cmd::Click(s.prefs.click)); s
     }
 
     // Sound ------------------------------------------------------------------------------------
@@ -95,7 +96,7 @@ impl Studio {
     pub fn seek(&mut self, t: i64) { self.engine.seek(t.max(0) as f64); }
     pub fn now(&self) -> f64 { self.engine.shared.now() }
     pub fn set_mode(&mut self, m: Mode) { if self.mode() != m { self.engine.sync(&self.song, m); if !self.playing { self.engine.seek(0.0); } } }
-    pub fn pick_pattern(&mut self, p: Id) { if self.song.pattern(p).is_none() { return; } self.pat = p; self.picked.clear(); self.brush = What::Pattern(p); if let Mode::Pattern(q) = self.mode() && q != p { self.engine.sync(&self.song, Mode::Pattern(p)); } }
+    pub fn pick_pattern(&mut self, p: Id) { if self.song.pattern(p).is_none() { return; } self.pat = p; self.engine.shared.hand_pattern.store(p,Relaxed); self.picked.clear(); self.brush = What::Pattern(p); if let Mode::Pattern(q) = self.mode() && q != p { self.engine.sync(&self.song, Mode::Pattern(p)); } }
     pub fn pick_channel(&mut self, c: Id) { if self.ch != c { self.ch = c; self.picked.clear(); } if let Some(c) = self.song.channel(c) { self.track = c.track; } }
     pub fn note_on(&mut self, ch: Id, key: u8, vel: f32) { self.engine.note_on(ch, key, vel); self.down.insert(key, vel); }
     pub fn note_off(&mut self, ch: Id, key: u8) { self.engine.note_off(ch, key); self.down.remove(&key); }
@@ -141,10 +142,36 @@ impl Studio {
     fn wants_face(&mut self, id: Id) { self.edited_at.insert(id | FACE, Instant::now()); }
     pub fn replace(&mut self, id: Id, c: &Cargo) { let Some((name, d)) = self.device_of(c) else { return }; if let Some(ch) = self.song.channel_mut(id) { if !d.is_instrument() { return; } let old = ch.inst.name().to_string(); if ch.name == old || ch.name.starts_with("Sampler") || ch.name.starts_with(&old) { ch.name = name; } ch.inst = d; } else if let Some(s) = self.song.slot_mut(id) { if d.is_instrument() { return; } s.dev = d; } self.touch("Change the sound", None); if self.song.device(id).is_some_and(|d| d.outside.is_some()) { self.panels.retain(|p| p.id != id); self.wants_face(id); } }
     /// A recording as a clip in the playlist.
-    pub fn add_clip_file(&mut self, p: &Path, lane: u16, t: i64) -> Option<Id> {
-        let n = self.engine.store.roots.name(p); let s = match self.engine.store.now(&Ask::Sample(n.clone())) { Got::Sample(s) => s, Got::Failed(e) => { self.tell_bad(e); return None; } _ => return None };
-        let ch = self.song.channels.iter().find(|c| c.audio.as_ref().is_some_and(|a| a.file == n)).map(|c| c.id); let ch = match ch { Some(c) => c, None => { let tempo = files::tempo_in(p).or(s.tempo).or_else(|| if s.secs() > 1.2 { s.guess_tempo() } else { None }); let id = self.song.add_audio(&files::nice(p), &n, s.secs(), tempo); let c = self.song.channel_mut(id).unwrap(); if tempo.is_some() { c.audio.as_mut().unwrap().tempo = tempo; } id } };
-        let c = self.song.add_clip(What::Audio(ch), lane, t); self.touch("Add a recording", None); Some(c)
+    pub fn add_clip_file(&mut self,p:&Path,lane:u16,t:i64){
+        if self.pending_imports.is_empty(){self.tell(tr("Audio import queued"));}
+        self.pending_imports.push_back(PendingImport{path:p.into(),lane:Some(lane),tick:t,group:0});
+    }
+    pub fn import_dropped(&mut self,files:Vec<PathBuf>){
+        if files.is_empty(){return;}if self.pending_imports.is_empty(){self.tell(tr("Audio import queued"));}self.import_group=self.import_group.wrapping_add(1).max(1);
+        for path in files{self.pending_imports.push_back(PendingImport{path,lane:None,tick:0,group:self.import_group});}
+    }
+    fn tick_import(&mut self){
+        let Some(front)=self.pending_imports.front()else{return;};
+        if crate::library::is_set(&front.path){
+            let p=self.pending_imports.pop_front().unwrap().path;
+            let ok=self.add(&Cargo::File(p)).is_some();self.finish_import(ok);return;
+        }
+        let name=self.engine.store.roots.name(&front.path);
+        let Some(got)=self.engine.store.get(&Ask::Sample(name.clone()))else{return;};
+        let item=self.pending_imports.pop_front().unwrap();
+        let s=match got{Got::Sample(s)=>s,Got::Failed(e)=>{self.finish_import(false);self.tell_bad(e);return},_=>{self.finish_import(false);return}};
+        if item.lane.is_none() && s.secs()<=2.5{let ok=self.add(&Cargo::File(item.path)).is_some();self.finish_import(ok);return;}
+        if self.importing_group!=item.group{self.importing_group=item.group;self.import_tick=0;}
+        let lane=item.lane.unwrap_or_else(||self.song.clips.iter().map(|c| c.lane.saturating_add(1)).max().unwrap_or(0));
+        let t=if item.lane.is_some(){item.tick}else{self.import_tick};
+        let id=self.place_clip_file(&item.path,name,s,lane,t);
+        if item.lane.is_none(){self.import_tick=self.song.clips.iter().find(|x|x.id==id).map_or(t,|c|c.end());}
+        self.clips=[id].into();self.prefs.show_list=true;self.finish_import(true);
+    }
+    fn finish_import(&mut self,ok:bool){if self.pending_imports.is_empty(){self.toasts.retain(|t|t.text!=tr("Audio import queued"));if ok{self.tell(tr("Audio imported"));}}}
+    fn place_clip_file(&mut self,p:&Path,n:String,s:Arc<Sample>,lane:u16,t:i64)->Id {
+        let ch = self.song.channels.iter().find(|c| c.audio.as_ref().is_some_and(|a| a.file == n)).map(|c| c.id); let ch = match ch { Some(c) => c, None => { let tempo = files::tempo_in(p).or(s.tempo); /* untagged vocals keep original timing; opt in to fitting */ let id = self.song.add_audio(&files::nice(p), &n, s.secs(), tempo); let c = self.song.channel_mut(id).unwrap(); if tempo.is_some() { c.audio.as_mut().unwrap().tempo = tempo; } id } };
+        let c = self.song.add_clip(What::Audio(ch), lane, t); self.touch("Add a recording", None); c
     }
     pub fn shape(&mut self, s: &Arc<Sample>, n: usize) -> Arc<Vec<(f32, f32)>> { if self.peaks.len() > 600 { self.peaks.clear(); } let k = (Arc::as_ptr(s) as usize, n); self.peaks.entry(k).or_insert_with(|| Arc::new(s.shape(0.0, s.len() as f64, n))).clone() }
 
@@ -168,19 +195,26 @@ impl Studio {
     pub fn keyboards(&self) -> Vec<String> { self.midi.as_ref().map_or(vec![], |m| m.names()) }
 
     // Recording --------------------------------------------------------------------------------
-    pub fn record(&mut self) { if self.recording { self.stop_recording(); return; } self.recording = true; let input = !self.prefs.from.is_empty(); if input { self.tape = Some(Tape { l: vec![], r: vec![], from: self.now() }); while self.engine.rec.pop().is_ok() {} self.engine.send(Cmd::Record(true)); } if !self.playing { if self.prefs.count_in { self.count = true; let n = self.song.beats as u32; self.engine.send(Cmd::CountIn(n)); } self.play(true); } }
+    pub fn record(&mut self) { if self.recording { self.stop_recording(); return; } self.recording = true; let input = !self.prefs.from.is_empty(); if input { self.tape = Some(Tape { l: vec![], r: vec![], from: self.now(), dropped:self.engine.shared.recording_drops.load(Relaxed) }); while self.engine.rec.pop().is_ok() {} self.engine.send(Cmd::Record(true)); } if !self.playing { if self.prefs.count_in { self.count = true; let n = self.song.beats as u32; self.engine.send(Cmd::CountIn(n)); } self.play(true); } }
     fn stop_recording(&mut self) {
-        if !self.recording { return; } self.recording = false; self.count = false; let t = self.now(); let k: Vec<u8> = self.open_notes.keys().copied().collect(); for k in k { self.end_note(k, t); }
+        if !self.recording { return; } self.recording = false; self.count = false; let t = self.now(); let keys:Vec<(Id,u8)>=self.open_notes.keys().copied().collect();for (ch,k) in keys{self.end_note(ch,k,t);}
         if let Some(mut tape) = self.tape.take() { self.engine.send(Cmd::Record(false)); std::thread::sleep(Duration::from_millis(30)); while let Ok(x) = self.engine.rec.pop() { tape.l.push(x[0]); tape.r.push(x[1]); }
+            let missed=self.engine.shared.recording_drops.load(Relaxed).wrapping_sub(tape.dropped); if missed>0{self.tell_bad(tr("Recording lost {frames} input frames; inspect the take.").replace("{frames}",&missed.to_string()));}
             if tape.l.len() > 2400 { let dir = files::home().join("Recordings"); let _ = std::fs::create_dir_all(&dir); let p = files::free(&dir, "Take", "wav"); match engine::files::write(&p, &tape.l, &tape.r, 48000, engine::files::Kind::Wav24) { Ok(()) => { let lane = { let used: HashSet<u16> = self.song.clips.iter().map(|c| c.lane).collect(); (0..).find(|l| !used.contains(l)).unwrap_or(0) }; let n = self.engine.store.roots.name(&p); let id = self.song.add_audio(&files::nice(&p), &n, tape.l.len() as f32 / 48000.0, Some(self.song.tempo)); let at = if self.mode() == Mode::Song { tape.from as i64 } else { 0 }; self.song.add_clip(What::Audio(id), lane, at); self.touch("Record", None); self.tell(tr("The recording lies in the playlist")); } Err(e) => self.tell_bad(e) } } }
     }
-    fn start_note(&mut self, k: u8, v: f32, t: f64) { self.open_notes.insert(k, (t, v)); }
-    fn end_note(&mut self, k: u8, t: f64) { let Some((a, v)) = self.open_notes.remove(&k) else { return }; let (pat, ch) = (self.pat, self.ch); let len = self.song.pattern(pat).map_or(self.song.bar(), |p| p.len(self.song.bar())); let mut d = t - a; if d < 0.0 { d += len as f64; } let g = self.prefs.grid_roll.max(STEP / 4); let mut s = a as i64; if self.prefs.quantize { s = (s + g / 2) / g * g; } let s = if matches!(self.mode(), Mode::Pattern(_)) { s % len } else { s }; let n = Note::new(s, (d as i64).max(STEP / 4), k, v); if let Some(l) = self.song.notes_mut(pat, ch) { l.push(n); } self.song.sort_notes(pat, ch); self.touch("Record notes", None); }
+    fn start_note(&mut self,ch:Id,pat:Id,pattern:bool,k:u8,v:f32,t:f64){self.open_notes.insert((ch,k),(pat,pattern,t,v));}
+    fn end_note(&mut self,ch:Id,k:u8,t:f64){let Some((pat,pattern,a,v))=self.open_notes.remove(&(ch,k))else{return;};if self.song.pattern(pat).is_none()||self.song.channel(ch).is_none(){return;} let len = self.song.pattern(pat).map_or(self.song.bar(), |p| p.len(self.song.bar())); let mut d = t - a; if d < 0.0 { d += len as f64; } let g = self.prefs.grid_roll.max(STEP / 4); let mut s = a as i64; if self.prefs.quantize { s = (s + g / 2) / g * g; } let s = if pattern { s % len.max(1) } else { s }; let n = Note::new(s, (d as i64).max(STEP / 4), k, v); if let Some(l) = self.song.notes_mut(pat, ch) { l.push(n); } self.song.sort_notes(pat, ch); self.touch("Record notes", None); }
 
     // Once a frame -----------------------------------------------------------------------------
     /// True when the screen should keep moving.
     pub fn tick(&mut self) -> bool {
-        self.engine.tick(); for n in self.engine.news() { match n { News::Down(_, k, v, t) => if self.recording { self.start_note(k, v, t) }, News::Up(_, k, t) => if self.recording { self.end_note(k, t) }, News::Go => self.count = false, News::Key(k, v) => if v > 0.0 { self.down.insert(k, v); } else { self.down.remove(&k); }, News::Turn(n, v) => self.wire(n, v), News::End => { self.playing = false; self.recording = false; } } }
+        self.engine.tick(); self.tick_import(); for n in self.engine.news() { match n { News::Down(ch,pat,pattern,k,v,t) => if self.recording { self.start_note(ch,pat,pattern,k,v,t) }, News::Up(ch,k,t) => if self.recording { self.end_note(ch,k,t) }, News::Go => self.count = false, News::Key(k, v) => if v > 0.0 { self.down.insert(k, v); } else { self.down.remove(&k); }, News::Turn(n, v) => self.wire(n, v), News::End => { self.playing = false; self.recording = false; } } }
+        let over=[self.engine.shared.command_overruns.load(Relaxed),self.engine.shared.event_overruns.load(Relaxed),self.engine.shared.recording_drops.load(Relaxed),self.engine.shared.tape_overruns.load(Relaxed)];
+        if over[0]!=self.seen_overruns[0] {self.play(false);self.stop_recording();self.open_notes.clear();self.held.clear();self.down.clear();self.tell_bad(tr("Audio command queue overloaded; playback stopped safely. Try a larger buffer."));}
+        if over[1]!=self.seen_overruns[1] {self.play(false);self.stop_recording();self.open_notes.clear();self.tell_bad(tr("MIDI recording lost events; recording stopped. Inspect the take."));}
+        if over[2]!=self.seen_overruns[2] {self.stop_recording();}
+        if over[3]!=self.seen_overruns[3] && !self.toasts.iter().any(|t|t.text==tr("Too many overlapping audio clips on one channel; split them into separate channels.")){self.tell_bad(tr("Too many overlapping audio clips on one channel; split them into separate channels."));}
+        self.seen_overruns=over;
         if let Some(t) = &mut self.tape { while let Ok(x) = self.engine.rec.pop() { t.l.push(x[0]); t.r.push(x[1]); } }
         if let Some((n, v)) = self.wait_try.clone() { match self.engine.store.get(&Ask::Sample(n)) { Some(Got::Sample(s)) => { self.engine.send(Cmd::Try(Some(s), v)); self.wait_try = None; } Some(Got::Failed(e)) => { self.wait_try = None; self.tell_bad(e); } _ => {} } } else if self.trying.is_some() && !self.engine.shared.trying.load(Relaxed) { self.trying = None; }
         for l in self.rack.all() { l.turned(); let t = l.touches.load(Relaxed); if self.touches.insert(l.id, t).is_some_and(|o| o != t) { self.last_touch = Some((l.id, l.touched.load(Relaxed))); } if l.edited() { self.edited_at.insert(l.id, Instant::now()); } }
@@ -190,24 +224,25 @@ impl Studio {
         let rested: Vec<Id> = self.edited_at.iter().filter(|(k, t)| *k & FACE == 0 && t.elapsed().as_millis() > 1200).map(|k| *k.0).collect(); for id in rested { self.edited_at.remove(&id); self.keep_state(id); }
         while let Ok(m) = self.mail.1.try_recv() { self.letter(m); }
         if let Some(r) = &self.scan_rx { while let Ok(x) = r.try_recv() { self.scanning = Some(x); } }
-        self.engine.shared.hand.store(self.ch, Relaxed);
+        self.engine.shared.hand.store(self.ch, Relaxed);self.engine.shared.hand_pattern.store(self.pat,Relaxed);
         self.hearing(); self.measuring(); if self.dirty_since.is_some() && self.autosaved.elapsed().as_secs() > 45 { self.autosave(); }
         if self.prefs != self.written { self.written = self.prefs.clone(); let _ = std::fs::create_dir_all(desk::config()); let _ = files::put(&prefs_file(), &serde_json::to_vec_pretty(&self.prefs).unwrap_or_default()); }
         self.revive();
-        self.playing || self.recording || self.measure.is_some() || self.trying.is_some() || self.hearing.is_some() || !self.down.is_empty() || self.scanning.is_some() || !self.jobs.is_empty()
+        self.playing || self.recording || self.measure.is_some() || self.trying.is_some() || self.hearing.is_some() || !self.down.is_empty() || self.scanning.is_some() || !self.jobs.is_empty() || !self.pending_imports.is_empty()
     }
     /// Asks a plugin for its state and writes it into the song.
     pub fn keep_state(&mut self, id: Id) { let Some(l) = self.rack.link(id) else { return }; let Some(b) = l.save() else { return }; if let Some(o) = self.song.device_mut(id).and_then(|d| d.outside.as_mut()) && *o.state != b { o.state = Arc::new(b); self.undo.amend(&self.song); let m = self.mode(); self.engine.sync(&self.song, m); if self.dirty_since.is_none() { self.dirty_since = Some(Instant::now()); } } }
     pub fn keep_states(&mut self) { let ids: Vec<Id> = self.rack.all().iter().filter(|l| l.reason().is_none()).map(|l| l.id).collect(); for i in ids { self.keep_state(i); } self.edited_at.retain(|k, _| k & FACE != 0); }
     fn autosave(&mut self) { self.autosaved = Instant::now(); self.dirty_since = None; let p = files::autosave_file(); let _ = std::fs::create_dir_all(p.parent().unwrap()); let s = self.song.clone(); let from = self.path.clone(); std::thread::spawn(move || { let _ = files::put(&p, serde_json::to_string(&files::Kept { from, song: s }).unwrap_or_default().as_bytes()); }); }
+    pub fn plugin_late(&self)->u32{self.rack.all().iter().fold(0u32,|n,l|n.wrapping_add(l.late()))}
     fn measuring(&mut self) {
-        let Some(m) = &mut self.measure else { return };
-        let s = &self.engine.shared;
+        if self.measure.is_none(){return;}let plugin_late=self.plugin_late();let Some(m)=&mut self.measure else{return;};
+        let s=&self.engine.shared;let late_now=s.late.load(Relaxed).wrapping_add(plugin_late);
         if m.since.elapsed().as_millis() < 400 { return; }
         if m.start.is_none() {
             // Allow the new device time to negotiate. Keep lifetime late
             // count intact; compare only callbacks in this actual trial.
-            m.start = Some((s.blocks.load(Relaxed), s.late.load(Relaxed)));
+            m.start=Some((s.blocks.load(Relaxed),late_now));
             s.peak_load.set(0.0);
             m.since = Instant::now();
             // start remains Some, so next calls must not reset anything.
@@ -219,7 +254,7 @@ impl Studio {
         let probe = engine::io::DelayProbe {
             requested: SIZES[m.at], actual: st.frames,
             callbacks: s.blocks.load(Relaxed).wrapping_sub(blocks),
-            late: s.late.load(Relaxed).wrapping_sub(late),
+            late:late_now.wrapping_sub(late),
             peak: s.peak_load.get(), running: st.running,
         };
         m.found.push(probe);
@@ -251,8 +286,8 @@ impl Studio {
         self.prefs.frames = SIZES[0]; self.open_line();
     }
 
-    pub fn load(&mut self, p: &Path) { match std::fs::read_to_string(p).map_err(|e| e.to_string()).and_then(|s| Song::read(&s)) { Ok(s) => { self.put_song(s, Some(p.into())); self.remember(p); } Err(e) if e == "newer" => self.tell_bad(tr("This song was made with a newer version of the app.")), Err(e) => self.tell_bad(format!("{} {e}", tr("This file can't be opened."))) } }
-    pub fn put_song(&mut self, s: Song, path: Option<PathBuf>) { self.hear_stop(); self.play(false); self.try_stop(); self.peaks.clear(); self.engine.send(Cmd::Panic); self.panels.clear(); self.picked.clear(); self.clips.clear(); self.rack.keep(|_| false); self.engine.store.set_song_root(path.as_ref().and_then(|p| p.parent().map(Into::into))); self.song = s; self.path = path; self.kept = self.song.clone(); self.undo = Undo::new(&self.song); self.touched = None; self.dirty_since = None; self.pat = self.song.patterns[0].id; self.ch = self.song.channels.first().map_or(0, |c| c.id); self.track = MASTER; self.brush = What::Pattern(self.pat); let m = if self.song.clips.is_empty() { Mode::Pattern(self.pat) } else { Mode::Song }; self.engine.sync(&Song::new(), Mode::Song); self.engine.tick(); self.engine.sync(&self.song, m); self.engine.seek(0.0); }
+    pub fn load(&mut self, p: &Path) { match std::fs::read_to_string(p).map_err(|e| e.to_string()).and_then(|raw| Song::read(&raw).map(|s|(s,raw))) { Ok((s,raw)) => { self.put_song(s, Some(p.into())); self.saved_disk=Some(raw); self.remember(p); } Err(e) if e == "newer" => self.tell_bad(tr("This song was made with a newer version of the app.")), Err(e) => self.tell_bad(format!("{} {e}", tr("This file can't be opened."))) } }
+    pub fn put_song(&mut self, s: Song, path: Option<PathBuf>) { self.hear_stop(); self.play(false); self.try_stop(); self.peaks.clear(); self.engine.send(Cmd::Panic); self.panels.clear(); self.picked.clear(); self.clips.clear(); self.rack.keep(|_| false); self.engine.store.set_song_root(path.as_ref().and_then(|p| p.parent().map(Into::into))); self.song = s; self.path = path; self.saved_disk=None; self.kept = self.song.clone(); self.undo = Undo::new(&self.song); self.touched = None; self.dirty_since = None; self.pat = self.song.patterns[0].id; self.engine.shared.hand_pattern.store(self.pat,Relaxed); self.pending_imports.clear();self.ch = self.song.channels.first().map_or(0, |c| c.id); self.track = MASTER; self.brush = What::Pattern(self.pat); let m = if self.song.clips.is_empty() { Mode::Pattern(self.pat) } else { Mode::Song }; self.engine.sync(&Song::new(), Mode::Song); self.engine.tick(); self.engine.sync(&self.song, m); self.engine.seek(0.0); }
     fn remember(&mut self, p: &Path) { self.prefs.recent.retain(|r| r != p); self.prefs.recent.insert(0, p.into()); self.prefs.recent.truncate(12); self.prefs.last_dir = p.parent().map(Into::into); }
     pub fn save_to(&mut self, p: &Path) {
         self.keep_states();
@@ -268,13 +303,16 @@ impl Studio {
             Ok(Some(self.undo.mapped(|s| rebase.apply(s))?))
         })();
         let history = match prepared { Ok(h) => h, Err(e) => { self.tell_bad(format!("{} {e}", tr("Couldn't save."))); return; } };
-        match files::put(p, writing.write().as_bytes()) {
+        let same=self.path.as_ref().is_some_and(|old|old==p || old.canonicalize().ok().zip(p.canonicalize().ok()).is_some_and(|(a,b)|a==b));
+        let expected=if same{self.saved_disk.as_deref()}else{None};
+        let serialized=writing.write();
+        match engine::files::write_project(p,&serialized,expected) {
             Ok(()) => {
                 self.song = writing;
                 if let Some(history) = history { self.undo = history; }
                 self.undo.amend(&self.song);
                 self.kept = self.song.clone();
-                self.path = Some(p.into());
+                self.path = Some(p.into()); self.saved_disk=Some(serialized);
                 if self.engine.store.set_song_root(roots.song) {
                     self.try_stop();
                     self.peaks.clear();
@@ -290,7 +328,7 @@ impl Studio {
             Err(e) => self.tell_bad(format!("{} {e}", tr("Couldn't save.")))
         }
     }
-    fn letter(&mut self, m: Mail) { match m { Mail::Open(p) => self.act(Act::OpenAt(p)), Mail::SaveTo(p) => { let p = if p.extension().is_some_and(|e| e == crate::EXT) { p } else { let mut s = p.into_os_string(); s.push("."); s.push(crate::EXT); s.into() }; self.save_to(&p); } Mail::Exported(r) => { self.jobs.retain(|j| j.what != "Exporting"); match r { Ok(p) => { let n = p.file_name().unwrap_or_default().to_string_lossy().to_string(); self.offer(format!("{} {n}", tr("Exported")), "Show", Act::Reveal(p)); } Err(e) if e == "stopped" => {} Err(e) => self.tell_bad(e) } } Mail::Stems(r) => self.letter(Mail::Exported(r)), Mail::Folder(p) => { if !self.prefs.folders.contains(&p) { self.prefs.folders.push(p); } self.lib = Library::new(&library_dir(), &self.prefs.folders); } Mail::PluginFolder(p) => { if !self.prefs.plugin_folders.contains(&p) { self.prefs.plugin_folders.push(p); } self.act(Act::Scan(false)); } Mail::Scanned(k) => { let new = self.known != k; self.known = k; self.scanning = None; self.scan_rx = None; let _ = files::put(&desk::config().join("plugins.json"), &serde_json::to_vec(&self.known).unwrap_or_default()); let n: usize = self.known.values().map(|s| s.found.len()).sum(); if new || self.prefs.shelf == Shelf::Plugins { self.tell(tr("{n} plugins found").replace("{n}", &n.to_string())) }; } Mail::ExportTo(p) => files::start_export(self, p), Mail::Replace(id, p) => self.replace(id, &Cargo::File(p)), Mail::Measured(_) => {}, Mail::McpRoot(p) => { if matches!(self.asked, Some(Asked::Mcp)) && let Some(setup) = &mut self.mcp_setup { setup.pick_root(p); } }, Mail::McpBinary(p) => { if matches!(self.asked, Some(Asked::Mcp)) && let Some(setup) = &mut self.mcp_setup { setup.pick_binary(p); } } } }
+    fn letter(&mut self, m: Mail) { match m { Mail::Open(p) => self.act(Act::OpenAt(p)), Mail::SaveTo(p) => { let p = if p.extension().is_some_and(|e| e == crate::EXT) { p } else { let mut s = p.into_os_string(); s.push("."); s.push(crate::EXT); s.into() }; self.save_to(&p); } Mail::Exported(r) => { self.jobs.retain(|j| j.what != "Exporting"); match r { Ok(p) => { let n = p.file_name().unwrap_or_default().to_string_lossy().to_string(); self.offer(format!("{} {n}", tr("Exported")), "Show", Act::Reveal(p)); } Err(e) if e == "stopped" => {} Err(e) => self.tell_bad(e) } } Mail::Stems(r) => self.letter(Mail::Exported(r)), Mail::Folder(p) => { if !self.prefs.folders.contains(&p) { self.prefs.folders.push(p); } self.lib = Library::new(&library_dir(), &self.prefs.folders); } Mail::PluginFolder(p) => { if !self.prefs.plugin_folders.contains(&p) { self.prefs.plugin_folders.push(p); } self.act(Act::Scan(false)); } Mail::Scanned(k) => { let new = self.known != k; self.known = k; self.scanning = None; self.scan_rx = None; let _ = files::put(&desk::config().join("plugins.json"), &serde_json::to_vec(&self.known).unwrap_or_default()); let n: usize = self.known.values().map(|s| s.found.len()).sum(); if new || self.prefs.shelf == Shelf::Plugins { self.tell(tr("{n} plugins found").replace("{n}", &n.to_string())) }; } Mail::ExportTo(p,e) => files::start_export(self,p,e), Mail::Replace(id, p) => self.replace(id, &Cargo::File(p)), Mail::Measured(_) => {}, Mail::McpRoot(p) => { if matches!(self.asked, Some(Asked::Mcp)) && let Some(setup) = &mut self.mcp_setup { setup.pick_root(p); } }, Mail::McpBinary(p) => { if matches!(self.asked, Some(Asked::Mcp)) && let Some(setup) = &mut self.mcp_setup { setup.pick_binary(p); } } } }
     /// Shows the system's file window without stopping the app.
     pub fn choose(&mut self, a: desk::Ask, f: impl FnOnce(PathBuf) -> Mail + Send + 'static) { let tx = self.mail.0.clone(); let ctx = self.ctx.clone(); std::thread::spawn(move || { if let Some(p) = desk::choose(&a) { let _ = tx.send(f(p)); if let Some(c) = ctx { c.request_repaint(); } } }); }
     pub fn plugins(&self) -> Vec<&rack::Found> { let mut v: Vec<&rack::Found> = self.known.values().flat_map(|s| s.found.iter()).collect(); v.sort_by_key(|f| f.name.to_lowercase()); v }
@@ -302,7 +340,7 @@ impl Studio {
         Act::OpenAt(p) => self.load(&p),
         Act::Save => if let Some(p) = self.path.clone() { self.save_to(&p); } else { self.act_now(Act::SaveAs); },
         Act::SaveAs => { let name = self.path.as_ref().map(|p| p.file_name().unwrap_or_default().to_string_lossy().to_string()).unwrap_or_else(|| format!("{}.{}", if self.song.name.is_empty() { tr("New song") } else { &self.song.name }, crate::EXT)); let dir = self.path.as_ref().and_then(|p| p.parent().map(Into::into)).or_else(|| { let h = files::home(); let _ = std::fs::create_dir_all(&h); Some(h) }); self.choose(desk::Ask { title: tr("Save the song").into(), save: true, folder: false, kinds: vec![(tr("Songs").into(), vec![crate::EXT])], name, dir }, Mail::SaveTo); }
-        Act::Export => { self.asked = Some(Asked::Export); }
+        Act::Export => {if self.jobs.iter().any(|j|j.what=="Exporting"){self.tell_bad(tr("An export is already running."));}else{self.asked=Some(Asked::Export);}}
         Act::Undo => if let Some((s, _)) = self.undo.undo() { self.swap(s); }, Act::Redo => if let Some((s, _)) = self.undo.redo() { self.swap(s); },
         Act::Play => { let on = !self.playing; self.play(on); } Act::Stop => { self.play(false); self.engine.send(Cmd::Panic); self.engine.seek(0.0); }
         Act::Record => self.record(), Act::Loop(on) => { if on && self.song.round.is_none() { let b = self.song.bar(); self.song.round = Some((0, b * 4)); } else if !on { self.song.round = None; } self.touch("Loop", None); }

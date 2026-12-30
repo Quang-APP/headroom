@@ -144,3 +144,9 @@ mod test {
 
 #[cfg(test)]
 mod quick { use super::*; #[test] fn sines_are_sin1() { for i in -4000..4000 { let x = i as f32 * 0.00317; let mut v = [x]; sines(&mut v); assert!((v[0] - sin1(x)).abs() < 2e-5, "{x}: {} {}", v[0], sin1(x)); } } }
+
+// One common device-callback deadline travels with every worker. External
+// plugins may consume only the remaining budget, not a new period per slot.
+thread_local! {static AUDIO_DEADLINE:std::cell::Cell<Option<std::time::Instant>>=const{std::cell::Cell::new(None)};}
+pub fn set_audio_deadline(deadline:Option<std::time::Instant>){AUDIO_DEADLINE.with(|t|t.set(deadline));}
+pub fn audio_deadline()->Option<std::time::Instant>{AUDIO_DEADLINE.with(|t|t.get())}

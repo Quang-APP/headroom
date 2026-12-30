@@ -762,49 +762,31 @@ impl Session {
         }
         let max_frames=(self.scope.max_seconds as usize * rate as usize).saturating_add(128);
         let mut progress=|_:f32|!cancel.load(Ordering::Relaxed)&&start.elapsed()<deadline;
-        let mut preview=None;
-        let mut rendered=None;
-        let mut result;
-        if output.is_none(){
-            let mut spool=measure::Spool::new(rate,p.include_audio_preview)?;
-            let mut failed=None;
-            let count=engine::render::render_stream_limited(&for_render,&want,self.scope.engine_roots(),Arc::new(engine::build::Nobody),max_frames,Some(guard),&mut progress,&mut|l,r|match spool.block(l,r){Ok(())=>true,Err(e)=>{failed=Some(e);false}});
-            let err=errors.lock().unwrap();if !err.is_empty(){return Err(format!("Native render failed to load media: {}",err.join("; ")));}drop(err);
-            if let Some(e)=failed{return Err(e);}
-            count.ok_or_else(||if cancel.load(Ordering::Relaxed){"Render cancelled".to_owned()}else{"Render exceeded the configured frame or time limit".to_owned()})?;
-            let (m,l,r)=spool.finalize(cancel)?;result=m;
-            if p.include_audio_preview{preview=Some((l,r));}
-        }else{
-            let out=engine::render::render_limited(&for_render,&want,self.scope.engine_roots(),Arc::new(engine::build::Nobody),max_frames,Some(guard),&mut progress);
-            let err=errors.lock().unwrap();if !err.is_empty(){return Err(format!("Native render failed to load media: {}",err.join("; ")));}drop(err);
-            let out=out.ok_or_else(||if cancel.load(Ordering::Relaxed){"Render cancelled".to_owned()}else{"Render exceeded the configured frame or time limit".to_owned()})?;
-            if out.l.iter().chain(&out.r).any(|x|!x.is_finite()){return Err("Native render produced non-finite audio; inspect device and routing settings".into());}
-            result=measure::full(&out.l,&out.r,out.sr);
-            if p.include_audio_preview{let n=out.l.len().min(rate as usize*4);preview=Some((out.l[..n].to_vec(),out.r[..n].to_vec()));}
-            rendered=Some(out);
-        }
+        let stage=output.as_ref().map(|p|Staging::new(p)).transpose()?;
+        let temp=output.as_ref().zip(stage.as_ref()).map(|(p,s)|s.file(p));
+        let mut writer=temp.as_ref().map(|p|engine::encode::AudioWriter::new(p,rate,kind)).transpose()?;
+        let mut spool=measure::Spool::new(rate,p.include_audio_preview)?;
+        let mut failed=None;
+        let count=engine::render::render_stream_checked(&for_render,&want,self.scope.engine_roots(),Arc::new(engine::build::Nobody),max_frames,Some(guard),&mut progress,&mut|l,r|{
+            if let Err(e)=spool.block(l,r){failed=Some(e);return false;}
+            if let Some(w)=&mut writer{if let Err(e)=w.block(l,r){failed=Some(e);return false;}}
+            true
+        });
+        let err=errors.lock().unwrap();if !err.is_empty(){return Err(format!("Native render failed to load media: {}",err.join("; ")));}drop(err);
+        if let Some(e)=failed{return Err(e);}
+        if cancel.load(Ordering::Relaxed){return Err("Render cancelled".into());}
+        count.map_err(|e|if start.elapsed()>=deadline{"Render exceeded the configured time limit".into()}else{e})?;
+        let (mut result,l,r)=spool.finalize(cancel)?;
         result["revision"]=json!(st.revision);
         result["range_ticks"]=json!([begin,end]);
         result["render_elapsed_seconds"]=json!(start.elapsed().as_secs_f64());
         if cancel.load(Ordering::Relaxed){return Err("Render cancelled before export".into());}
-        if let Some((l,r))=preview{result["audio_preview_base64"]=json!(preview_wav(&l,&r,rate));result["audio_preview_seconds"]=json!(l.len()as f64/rate as f64);}
-        if let Some(path) = output {
-            let out=rendered.ok_or("Missing render output")?;
-            let stage = Staging::new(&path)?;
-            let tmp = stage.file(&path);
-            engine::files::write(&tmp, &out.l, &out.r, out.sr, kind)?;
-            // Windows FlushFileBuffers requires a write-capable handle. Open the
-            // existing staged file without truncating or creating it.
-            std::fs::OpenOptions::new()
-                .write(true)
-                .open(&tmp)
-                .and_then(|f| f.sync_all())
-                .map_err(|e| format!("Cannot synchronize staged audio export: {e}"))?;
-            if cancel.load(Ordering::Relaxed) {
-                return Err("Render cancelled before publish".into());
-            }
-            stage.commit_new(&tmp, &path)?;
-            result["exported"] = json!(path)
+        if p.include_audio_preview{result["audio_preview_base64"]=json!(preview_wav(&l,&r,rate));result["audio_preview_seconds"]=json!(l.len()as f64/rate as f64);}
+        if let (Some(path),Some(stage),Some(tmp),Some(writer))=(output,stage,temp,writer){
+            writer.finish(false)?;
+            if cancel.load(Ordering::Relaxed){return Err("Render cancelled before publish".into());}
+            stage.commit_new(&tmp,&path)?;
+            result["exported"]=json!(path);
         }
         Ok(result)
     }

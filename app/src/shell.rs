@@ -32,7 +32,7 @@ impl eframe::App for App {
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] { [0.0; 4] }
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
         let ctx = ui.ctx().clone(); let st = &mut self.st;
-        if self.first { self.first = false; if let Some(p) = self.open.take() { st.act_now(Act::OpenAt(p)); } else if let Some((p, name)) = crate::files::lost() { st.asked = Some(crate::studio::Asked::Recover(p, name)); } else if st.prefs.seen.insert("tour".into()) { st.asked = Some(crate::studio::Asked::Tour); } st.act_now(Act::Scan(false)); if let Some(e) = st.trouble.clone() { st.tell_bad(e); } }
+        if self.first { self.first = false; if let Some(p) = self.open.take() { st.act_now(Act::OpenAt(p)); } else if let Some((p, name)) = crate::files::lost() { st.asked = Some(crate::studio::Asked::Recover(p, name)); } else if st.prefs.seen.insert("tour".into()) { st.asked = Some(crate::studio::Asked::Tour); } st.act_now(Act::Scan(false)); if let Some(e) = st.trouble.clone() { st.tell_bad(crate::i18n::find(&e).to_owned()); } }
         if (ctx.zoom_factor() - st.prefs.scale).abs() > 0.01 { ctx.set_zoom_factor(st.prefs.scale); }
         let (max, full, size, focus, close) = ctx.input(|i| { let v = i.viewport(); (v.maximized.unwrap_or(false), v.fullscreen.unwrap_or(false), i.content_rect().size(), v.focused.unwrap_or(true), v.close_requested()) });
         self.win.maximized = max; self.win.full = full; self.win.focused = focus; if !max && !full { st.prefs.size = [size.x.round() * st.prefs.scale, size.y.round() * st.prefs.scale]; } st.prefs.max = max;

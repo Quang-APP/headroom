@@ -185,6 +185,18 @@ def main():
             c.i+=1;request={"jsonrpc":"2.0","id":c.i,"method":"tools/call","params":{"name":"headroom_project_render","arguments":{"revision":rev,"path":"cancelled.wav","tail_seconds":4}}};cancel_msg={"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":c.i,"reason":"smoke-test cancellation"}}
             c.p.stdin.write(json.dumps(request)+"\n"+json.dumps(cancel_msg)+"\n");c.p.stdin.flush();cancelled=c.responses.get(timeout=90);assert cancelled["id"]==c.i and cancelled["result"]["isError"] and not (root/"cancelled.wav").exists(),cancelled
             ok("MCP cancellation prevents publishing partial output")
+            # Fill the bounded call queue, then send cancellation beyond it.
+            # Replies may be out of order because queue-full errors are immediate.
+            c.i+=1;rid=c.i
+            request={"jsonrpc":"2.0","id":rid,"method":"tools/call","params":{"name":"headroom_project_render","arguments":{"revision":rev,"path":"queued-cancel.wav","range":[0,96000],"tail_seconds":8}}}
+            burst=[request]
+            for _ in range(24):
+                c.i+=1;burst.append({"jsonrpc":"2.0","id":c.i,"method":"ping"})
+            burst.append({"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":rid,"reason":"queue overflow smoke"}})
+            c.p.stdin.write("".join(json.dumps(msg)+"\n" for msg in burst));c.p.stdin.flush()
+            responses={x["id"]:x for x in [c.responses.get(timeout=90) for _ in range(25)]}
+            assert responses[rid]["result"]["isError"] and not (root/"queued-cancel.wav").exists(),responses[rid]
+            ok("Cancellation bypasses a saturated RPC queue")
             report["render"]=rendered;ok("actual native DSP render, WAV export, audio preview and quality measurements")
             time.sleep(0.2)
             stats=idle_stats(c.p.pid)

@@ -2,6 +2,7 @@
 pub mod build;
 pub mod core;
 pub mod files;
+pub mod encode;
 pub mod io;
 pub mod midi;
 pub mod pool;

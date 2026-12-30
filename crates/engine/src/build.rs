@@ -8,7 +8,7 @@ use std::{collections::HashMap, path::PathBuf, sync::{Arc, mpsc}, time::{Duratio
 /// A plugin that was opened. It may arrive late.
 pub struct Opened { pub dev: Box<dyn Sound>, pub knobs: usize }
 /// Opens plugins from outside. Called on any thread.
-pub trait Host: Send + Sync { fn open(&self, id: Id, o: &Outside, sr: f32) -> Result<Opened, String>; }
+pub trait Host: Send + Sync { fn open(&self,id:Id,o:&Outside,sr:f32)->Result<Opened,String>; fn render_issues(&self)->Vec<String>{Vec::new()} }
 pub struct Nobody; impl Host for Nobody { fn open(&self, _: Id, _: &Outside, _: f32) -> Result<Opened, String> { Err("no plugins here".into()) } }
 struct Silence; impl Sound for Silence { fn set(&mut self, _: usize, _: f32) {} fn run(&mut self, _: &dsp::Ctx, _: &mut [f32], _: &mut [f32]) {} fn reset(&mut self) {} fn busy(&self) -> bool { false } }
 
@@ -42,7 +42,7 @@ impl WaveLoad {
 pub struct Engine {
     tx: Producer<Cmd>, trash: Consumer<Trash>, news: Consumer<News>, pub rec: Consumer<[f32; 2]>, /// Taken by whoever listens to keyboards.
     pub midi: Option<Producer<(u8, u8, u8)>>, pub shared: Arc<Shared>, pub sr: f32, pub store: Store, host: Arc<dyn Host>,
-    last: Song, mode: Mode, handles: HashMap<Id, Handle>, strips: HashMap<Id, Strip>, wets: HashMap<Id, Arc<Knobs>>, waves: HashMap<Id, WaveLoad>, retry_media_at: Option<Instant>, cache: seq::Cache, bent: Vec<Arc<Knobs>>, fresh: bool, late: (mpsc::Sender<(Id, String, Result<Opened, String>)>, mpsc::Receiver<(Id, String, Result<Opened, String>)>), ready: HashMap<Id, Opened>, pub wait: bool, plans: u64, seen: std::collections::HashSet<Id>,
+    last: Song, mode: Mode, handles: HashMap<Id, Handle>, strips: HashMap<Id, Strip>, wets: HashMap<Id, Arc<Knobs>>, waves: HashMap<Id, WaveLoad>, retry_media_at: Option<Instant>, cache: seq::Cache, bent: Vec<Arc<Knobs>>, fresh: bool, late: (mpsc::Sender<(Id, String, Result<Opened, String>)>, mpsc::Receiver<(Id, String, Result<Opened, String>)>), ready: HashMap<Id, Opened>, pub wait: bool, invalid_route: bool, overflow_pending: bool, plans: u64, seen: std::collections::HashSet<Id>,
 }
 fn ident(d: &Device) -> String { match &d.outside { Some(o) => format!("{}|{}|{}", o.format, o.path, o.uid), None => d.kind.clone() } }
 
@@ -53,16 +53,32 @@ impl Engine {
     }
     pub fn new_guarded(sr: f32, threads: usize, roots: Roots, host: Arc<dyn Host>, wait: bool, ready: impl Fn() + Send + Clone + 'static, guard: Option<crate::files::MediaGuard>) -> (Engine, Core) {
         let (core, ends) = Core::new(sr, threads, ready);
-        let e = Engine { tx: ends.tx, trash: ends.trash, news: ends.news, rec: ends.rec, midi: Some(ends.midi), shared: core.shared.clone(), sr, store: Store::new_guarded(roots, guard), host, last: Song::new(), mode: Mode::Song, handles: HashMap::new(), strips: HashMap::new(), wets: HashMap::new(), waves: HashMap::new(), retry_media_at: None, cache: Default::default(), bent: vec![], fresh: true, late: mpsc::channel(), ready: HashMap::new(), wait, plans: 0, seen: Default::default() };
+        let e = Engine { tx: ends.tx, trash: ends.trash, news: ends.news, rec: ends.rec, midi: Some(ends.midi), shared: core.shared.clone(), sr, store: Store::new_guarded(roots, guard), host, last: Song::new(), mode: Mode::Song, handles: HashMap::new(), strips: HashMap::new(), wets: HashMap::new(), waves: HashMap::new(), retry_media_at: None, cache: Default::default(), bent: vec![], fresh: true, late: mpsc::channel(), ready: HashMap::new(), wait, invalid_route: false, overflow_pending: false, plans: 0, seen: Default::default() };
         (e, core)
     }
-    pub fn send(&mut self, c: Cmd) { let _ = self.tx.push(c); }
-    pub fn play(&mut self, on: bool) { self.send(Cmd::Play(on)); }
+    pub fn send(&mut self, c: Cmd) {
+        if self.tx.push(c).is_err(){
+            // Do not leave hung notes or an uninstalled dependency chain after
+            // a saturated queue. Core consumes this atomic even if the queue
+            // itself cannot accept a Panic/Stop command.
+            self.shared.command_overruns.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
+            self.shared.emergency.store(true,std::sync::atomic::Ordering::Relaxed);
+            self.overflow_pending=true;
+        }
+    }
+    pub fn play(&mut self, on: bool) { self.send(Cmd::Play(on && !self.invalid_route)); }
     pub fn seek(&mut self, t: f64) { self.send(Cmd::Seek(t)); }
     pub fn note_on(&mut self, ch: Id, key: u8, vel: f32) { self.send(Cmd::Live(ch, Ev::On { id: 0, key, vel, pan: 0.0, fine: 0.0 })); }
     pub fn note_off(&mut self, ch: Id, key: u8) { self.send(Cmd::Live(ch, Ev::Off { id: key as u32 })); }
     pub fn view(&self, id: Id) -> Option<&Arc<View>> { self.handles.get(&id)?.view.as_ref() }
     pub fn meter(&self, id: Id) -> Option<&Arc<Meter>> { self.strips.get(&id).map(|s| &s.meter) }
+    pub fn render_issues(&self) -> Vec<String> {
+        let mut out=self.host.render_issues();
+        if self.invalid_route { out.push("Mixer routing contains a cycle".into()); }
+        for (id,h) in &self.handles { if let Health::Broken(e)=&h.health { out.push(format!("Device {id}: {e}")); } }
+        for (id,w) in &self.waves { if let Health::Broken(e)=&w.health { out.push(format!("Audio {id}: {e}")); } }
+        if self.shared.command_overruns.load(std::sync::atomic::Ordering::Relaxed)>0||self.shared.event_overruns.load(std::sync::atomic::Ordering::Relaxed)>0{out.push("Audio event capacity exceeded".into());} if self.shared.tape_overruns.load(std::sync::atomic::Ordering::Relaxed)>0{out.push("Too many overlapping audio clips; split across channels".into());} out.sort(); out
+    }
     pub fn health(&self, id: Id) -> Health { self.waves.get(&id).map(|w| w.health.clone()).or_else(|| self.handles.get(&id).map(|h| h.health.clone())).unwrap_or(Health::Good) }
     /// Where a knob stands right now, with any curve on it.
     pub fn live(&self, id: Id, i: usize) -> Option<f32> { let k = &self.handles.get(&id)?.knobs; let a = k.auto.get(i)?.get(); (!a.is_nan()).then_some(a) }
@@ -80,6 +96,13 @@ impl Engine {
     /// True when something changed that may be seen.
     pub fn tick(&mut self) -> bool {
         while self.trash.pop().is_ok() {} let mut any = false;
+        if self.overflow_pending && self.tx.slots()>=512{
+            self.overflow_pending=false;
+            // A rejected Plan could have contained the only fresh state for
+            // a device. Rebuild it all on the non-realtime thread.
+            self.handles.clear();self.ready.clear();self.waves.clear();self.seen.clear();self.fresh=true;
+            any=true;
+        }
         for (a, g) in self.store.news() { any = true; self.arrived(&a, &g); }
         while let Ok((id, what, r)) = self.late.1.try_recv() { any = true; if self.handles.get(&id).is_none_or(|h| h.kind != what) { continue; } match r { Ok(o) => { let h = self.handles.get_mut(&id).unwrap(); h.knobs = Arc::new(Knobs::new(std::iter::repeat_n(f32::NAN, o.knobs))); h.latency = o.dev.latency(); h.view = o.dev.view(); h.health = Health::Good; self.ready.insert(id, o); self.fresh = true; } Err(e) => self.handles.get_mut(&id).unwrap().health = Health::Broken(e) } }
         any |= self.retry_media();
@@ -94,9 +117,9 @@ impl Engine {
         let health = match got { Got::Sample(_) => Health::Good, Got::Failed(e) => Health::Broken(e.clone()), _ => return };
         let Some(w) = self.waves.get_mut(&id) else { return };
         w.mark(health);
-        let at = w.retry.at;
+        let at=w.retry.at;let tempo=fitted_tempo(&w.ask);
         self.schedule_media_retry(at);
-        self.send(Cmd::Wave(id, if let Got::Sample(s) = got { Some(s.clone()) } else { None }));
+        self.send(Cmd::Wave(id, if let Got::Sample(s) = got { Some(s.clone()) } else { None },tempo));
     }
     /// Failed files are retried independently of waveform visibility, backing
     /// off up to 30 seconds. Ordinary frames with no due retry do no scan.
@@ -218,9 +241,18 @@ impl Engine {
     fn plan(&mut self, s: &Song, mode: Mode) {
         self.plans += 1; let sq = seq::build(s, mode, &mut self.cache); let mut sq = sq; let any_solo = s.channels.iter().any(|c| c.solo);
         // Order of the tracks: whatever feeds another comes before it.
-        let n = s.tracks.len(); let at: HashMap<Id, usize> = s.tracks.iter().enumerate().map(|(i, t)| (t.id, i)).collect(); let mut into: Vec<Vec<usize>> = vec![vec![]; n]; for (i, t) in s.tracks.iter().enumerate() { for o in t.out.iter().chain(t.sends.iter().map(|s| &s.0)) { if let Some(&o) = at.get(o) { into[o].push(i); } } for q in &t.slots { if let Some(&k) = q.side.as_ref().and_then(|x| at.get(x)) && k != i { into[i].push(k); } } }
+        let n = s.tracks.len(); let at: HashMap<Id, usize> = s.tracks.iter().enumerate().map(|(i, t)| (t.id, i)).collect(); let mut into: Vec<Vec<usize>> = vec![vec![]; n]; for (i, t) in s.tracks.iter().enumerate() { for o in t.out.iter().chain(t.sends.iter().map(|s| &s.0)) { if let Some(&o) = at.get(o) { into[o].push(i); } } for q in &t.slots { if let Some(&k) = q.side.as_ref().and_then(|x| at.get(x)) { into[i].push(k); } } }
         let mut level = vec![0usize; n]; for _ in 0..n { let mut same = true; for i in 0..n { let l = into[i].iter().map(|j| level[*j] + 1).max().unwrap_or(0).min(n); if l > level[i] { level[i] = l; same = false; } } if same { break; } }
-        if let Some(&m) = at.get(&MASTER) { level[m] = level.iter().copied().max().unwrap_or(0) + 1; } let mut order: Vec<usize> = (0..n).collect(); order.sort_by_key(|i| level[*i]); let mut place = vec![0; n]; for (p, i) in order.iter().enumerate() { place[*i] = p; }
+        if let Some(&m) = at.get(&MASTER) { level[m] = level.iter().copied().max().unwrap_or(0) + 1; }
+        // Core's UnsafeCell sharing requires a strictly earlier level for
+        // every input. Reject invalid graphs before any worker can touch them.
+        if !at.contains_key(&MASTER) || at.len()!=n || into.iter().enumerate().any(|(i,deps)| deps.iter().any(|&j| level[j]>=level[i])) {
+            self.invalid_route=true;
+            self.send(Cmd::Panic); self.send(Cmd::Play(false));
+            return;
+        }
+        self.invalid_route=false;
+        let mut order: Vec<usize> = (0..n).collect(); order.sort_by_key(|i| level[*i]); let mut place = vec![0; n]; for (p, i) in order.iter().enumerate() { place[*i] = p; }
         // Solo keeps what leads to a track and what it leads to.
         let mut keep = vec![true; n]; if s.tracks.iter().any(|t| t.solo) { keep = vec![false; n]; for i in 0..n { if s.tracks[i].solo { let mut up = vec![i]; while let Some(k) = up.pop() { if std::mem::replace(&mut keep[k], true) && k != i { continue; } up.extend(into[k].iter().copied().filter(|j| !keep[*j])); } } } let mut down: Vec<usize> = (0..n).filter(|i| s.tracks[*i].solo).collect(); while let Some(k) = down.pop() { keep[k] = true; for o in s.tracks[k].out.iter().chain(s.tracks[k].sends.iter().map(|s| &s.0)) { if let Some(&o) = at.get(o) && !keep[o] { down.push(o); } } } }
 
@@ -235,17 +267,17 @@ impl Engine {
                 let changed = self.waves.get(&c.id).is_none_or(|w| w.ask != ask || w.source != source);
                 if changed || fresh {
                     let got = if self.wait { Some(self.store.now(&ask)) } else { self.store.get(&ask) };
-                    let mut load = WaveLoad::new(ask, source);
+                    let fitted=fitted_tempo(&ask); let mut load = WaveLoad::new(ask, source);
                     let health = match &got { Some(Got::Sample(_)) => Health::Good, Some(Got::Failed(e)) => Health::Broken(e.clone()), _ => Health::Opening };
                     load.mark(health);
                     self.schedule_media_retry(load.retry.at);
                     self.waves.insert(c.id, load);
                     // Distinct source: reset old tape positions before its
                     // replacement, including while waiting for async decode.
-                    if source_changed && state.is_none() { self.send(Cmd::Wave(c.id, None)); }
+                    if source_changed && state.is_none() { self.send(Cmd::Wave(c.id,None,None)); }
                     match got {
-                        Some(Got::Sample(w)) => if let Some(st) = &mut state { st.wave = Some(w); } else { self.send(Cmd::Wave(c.id, Some(w))); },
-                        Some(Got::Failed(_)) if state.is_none() && !source_changed => { self.send(Cmd::Wave(c.id, None)); }
+                        Some(Got::Sample(w)) => if let Some(st) = &mut state { st.wave=Some(w);st.wave_tempo=fitted; } else { self.send(Cmd::Wave(c.id,Some(w),fitted)); },
+                        Some(Got::Failed(_)) if state.is_none() && !source_changed => { self.send(Cmd::Wave(c.id,None,None)); }
                         _ => {}
                     }
                 }
@@ -298,3 +330,5 @@ fn empty_media(d: &Device) -> Option<Material> {
 fn material(d: &Device, g: &Got) -> Option<Material> { Some(match (d.kind.as_str(), g) { ("sampler", Got::Sample(s)) => Material::One(s.clone()), ("slicer", Got::Sample(s)) => { let cuts = dsp::inst::sampler::slices(s, &d.v); let n = s.len() as u32; Material::Many(Arc::new(dsp::inst::keys::Set { name: String::new(), regions: vec![dsp::inst::keys::Region { lo: 0, hi: 127, vlo: 0, vhi: 127, root: 60.0, gain: 0.0, pan: 0.0, turn: 0, turns: 1, sample: s.clone(), start: 0, end: n, lp: None, env: Default::default(), choke: 0, track: 1.0, release: false, cut: 0.0 }], by_key: vec![], cuts, once: true })) } ("keys", Got::Set(s)) => Material::Many(s.clone()), _ => return None }) }
 /// What a recording has to become to lie in a song of this tempo.
 pub fn fit(a: &Audio, tempo: f32) -> Ask { let ratio = a.tempo.map_or(1.0, |t| t as f64 / tempo as f64); Ask::Fit(a.file.clone(), (ratio * 1e6).round() as u64, (a.pitch * 100.0).round() as i32, a.rev, a.tempo.map_or(0, |_| (tempo * 100.0).round() as u32)) }
+
+fn fitted_tempo(ask:&Ask)->Option<f32>{match ask{Ask::Fit(_,_,_,_,bpm) if *bpm>0=>Some(*bpm as f32/100.),_=>None}}

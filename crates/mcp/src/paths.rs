@@ -27,6 +27,9 @@ impl Scope {
         }
         let roots = roots.iter().map(|p| dir(p)).collect::<Result<Vec<_>>>()?;
         let library = library.as_ref().map(|p| dir(p)).transpose()?;
+        if library.as_ref().is_some_and(|l| roots.iter().any(|r| r.starts_with(l))) {
+            return Err("Project root cannot be inside the read-only library".into());
+        }
         Ok(Self {
             project_dir: roots[0].clone(),
             roots,
@@ -72,6 +75,9 @@ impl Scope {
         let p = parent.join(base);
         if !self.in_roots(&p) {
             return Err("Output is outside configured --root directories".into());
+        }
+        if self.library.as_ref().is_some_and(|l|p.starts_with(l)) {
+            return Err("Output cannot be inside the read-only library".into());
         }
         match fs::symlink_metadata(&p) {
             Ok(m) if m.file_type().is_symlink() || !m.is_file() => {
@@ -220,6 +226,7 @@ impl Staging {
         Ok(())
     }
     pub fn commit_replace(&self, temp: &Path, target: &Path, expected: &str) -> Result<()> {
+        let _lock=engine::files::lock_project(target)?;
         if fs::symlink_metadata(target)
             .map_err(ioe)?
             .file_type()
@@ -255,5 +262,22 @@ impl Staging {
 impl Drop for Staging {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.dir);
+    }
+}
+
+#[cfg(test)]
+mod audit_tests{
+    use super::*;
+    #[test]
+    fn configured_library_is_read_only_even_under_project_root(){
+        let dir=std::env::temp_dir().join(format!("headroom-scope-{}-{}",std::process::id(),TEMP.fetch_add(1,Ordering::Relaxed)));
+        let lib=dir.join("library");fs::create_dir_all(&lib).unwrap();
+        fs::write(lib.join("sound.wav"),"fixture").unwrap();
+        let scope=Scope::new(vec![dir.clone()],Some(lib.clone()),10,64).unwrap();
+        assert!(scope.asset_path(&lib.join("sound.wav")).is_ok());
+        assert!(scope.output(lib.join("new.wav").to_str().unwrap()).is_err());
+        assert!(scope.output(dir.join("project.headroom").to_str().unwrap()).is_ok());
+        assert!(Scope::new(vec![lib.clone()],Some(lib.clone()),10,64).is_err());
+        fs::remove_dir_all(dir).unwrap();
     }
 }

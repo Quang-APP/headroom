@@ -42,6 +42,7 @@ impl Meter {
         json!({"frames":self.frames,"duration_seconds":self.frames as f64/self.sr as f64,"sample_rate":self.sr,"integrated_lufs":lufs,"sample_peak_dbfs":peak,"rms_dbfs":rms,"crest_factor_db":peak as f64-rms,"over_full_scale_frames":self.clipped,"nonfinite_frames":self.nonfinite,"stereo_correlation":corr,"waveform_min_max":waveform,"silent":self.energy<1e-12,"note":"Peak is sample peak, not oversampled true peak. Integer/codec exports can clip when frames exceed full scale."})
     }
 }
+#[cfg(test)]
 pub fn full(l:&[f32],r:&[f32],sr:u32)->Value{
     let mut m=Meter::new(sr);let mut w=Waveform::new(l.len().min(r.len()));
     for (&a,&b) in l.iter().zip(r){m.pair(a,b);w.pair(a,b);}m.finish(w.finish())

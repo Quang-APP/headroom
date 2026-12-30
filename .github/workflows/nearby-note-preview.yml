@@ -21,11 +21,21 @@ jobs:
         run: rustup update stable
       - name: Install Linux build prerequisites
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libxkbcommon-dev libwayland-dev libgl1-mesa-dev
+        run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libxkbcommon-dev libwayland-dev libgl1-mesa-dev libgl1-mesa-dri xvfb xauth
       - name: Test audio and sequencing
         run: cargo test --locked -p dsp -p song -p engine -p headroom-mcp -p headroom-mcp-setup -p headroom --lib --tests
       - name: Build release
         run: cargo build --locked --release -p headroom -p headroom-mcp
+      - name: Native UI and asynchronous import smoke
+        if: runner.os == 'Linux'
+        shell: bash
+        run: bash tools/native_ui_smoke.sh target/release/headroom "$RUNNER_TEMP/headroom-native-ui"
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: headroom-native-ui-qa
+          path: ${{ runner.temp }}/headroom-native-ui/
+          if-no-files-found: error
       - name: Verify MCP over stdio
         run: python tools/mcp_smoke.py target/release/headroom-mcp${{ runner.os == 'Windows' && '.exe' || '' }}
       - name: Verify native setup health check

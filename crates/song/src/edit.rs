@@ -40,6 +40,17 @@ impl Song {
     pub fn remove_effect(&mut self, id: Id) { if let Some(t) = self.slot(id).map(|s| s.0.id) { self.track_mut(t).unwrap().slots.retain(|s| s.id != id); self.drop_curves(|a| matches!(a, Aim::Knob(x, _) | Aim::Wet(x) if x == id)); } }
     /// Would sound from `a` come back to itself if it also went to `b`?
     pub fn would_loop(&self, a: Id, b: Id) -> bool { let mut seen = vec![]; let mut todo = vec![b]; while let Some(t) = todo.pop() { if t == a { return true; } if seen.contains(&t) { continue; } seen.push(t); if let Some(t) = self.track(t) { todo.extend(t.out); todo.extend(t.sends.iter().map(|s| s.0)); } for u in &self.tracks { if u.slots.iter().any(|s| s.side == Some(t)) { todo.push(u.id); } } } false }
+    /// A sidechain is an edge from the source to the effect owner's track.
+    pub fn can_sidechain(&self, owner: Id, source: Id) -> bool {
+        source != MASTER && source != owner && self.track(owner).is_some()
+            && self.track(source).is_some() && !self.would_loop(source, owner)
+    }
+    pub fn set_sidechain(&mut self, id: Id, source: Option<Id>) -> bool {
+        let Some(owner) = self.slot(id).map(|(t, _)| t.id) else { return false };
+        if source.is_some_and(|s| !self.can_sidechain(owner, s)) { return false; }
+        self.slot_mut(id).unwrap().side = source;
+        true
+    }
     pub fn route(&mut self, a: Id, b: Id) -> bool { if a == MASTER || self.would_loop(a, b) { return false; } if let Some(t) = self.track_mut(a) { t.out = Some(b); t.sends.retain(|s| s.0 != b); } true }
     pub fn send(&mut self, a: Id, b: Id, level: f32) -> bool { if a == MASTER || self.would_loop(a, b) { return false; } let Some(t) = self.track_mut(a) else { return false }; if t.out == Some(b) { return false; } if let Some(s) = t.sends.iter_mut().find(|s| s.0 == b) { s.1 = level; } else { t.sends.push((b, level)); } true }
     pub fn notes_mut(&mut self, pat: Id, ch: Id) -> Option<&mut Vec<Note>> { Some(Arc::make_mut(self.pattern_mut(pat)?.notes.entry(ch).or_default())) }
@@ -62,6 +73,13 @@ impl Song {
         let mut top = self.next.max(2); let mut see = |i: Id| top = top.max(i.saturating_add(1)); for c in &self.channels { see(c.id); } for p in &self.patterns { see(p.id); } for p in &self.curves { see(p.id); } for t in &self.tracks { see(t.id); for s in &t.slots { see(s.id); } } for c in self.clips.iter() { see(c.id); } self.next = top;
         let ids: Vec<Id> = self.tracks.iter().map(|t| t.id).collect();
         for t in &mut self.tracks { let t = Arc::make_mut(t); t.vol = fin(t.vol, 1.0).clamp(0.0, 4.0); t.pan = fin(t.pan, 0.0).clamp(-1.0, 1.0); t.width = fin(t.width, 1.0).clamp(0.0, 2.0); if t.id == MASTER { t.out = None; t.sends.clear(); } else if t.out.is_none_or(|o| !ids.contains(&o)) { t.out = Some(MASTER); } t.sends.retain(|s| ids.contains(&s.0)); for s in &mut t.slots { s.wet = fin(s.wet, 1.0).clamp(0.0, 1.0); if s.side.is_some_and(|x| !ids.contains(&x)) { s.side = None; } } }
+        // Remove unsafe sidechains first, including mutual/self loops in older
+        // hand-written or GUI-created files; keep the ordinary audio routing.
+        let sides: Vec<(Id, Id, Id)> = self.tracks.iter().flat_map(|t|
+            t.slots.iter().filter_map(|s| s.side.map(|from| (t.id, s.id, from)))).collect();
+        for (owner, slot, from) in sides {
+            if !self.can_sidechain(owner, from) { if let Some(s) = self.slot_mut(slot) { s.side = None; } }
+        }
         // Rings in the routing are opened.
         for id in ids.iter().skip(1) { let t = self.track(*id).unwrap().clone(); if t.out.is_some_and(|o| o != MASTER && self.would_loop(*id, o)) { self.track_mut(*id).unwrap().out = Some(MASTER); } for s in &t.sends { if self.would_loop(*id, s.0) { self.track_mut(*id).unwrap().sends.retain(|x| x.0 != s.0); } } }
         for c in &mut self.channels { let c = Arc::make_mut(c); if !ids.contains(&c.track) { c.track = MASTER; } c.vol = fin(c.vol, 0.8).clamp(0.0, 4.0); c.pan = fin(c.pan, 0.0).clamp(-1.0, 1.0); c.key = c.key.min(127); c.arp.step = c.arp.step.clamp(STEP / 8, PPQ * 4); c.arp.octaves = c.arp.octaves.clamp(1, 6); if let Some(a) = &mut c.audio { a.secs = fin(a.secs, 1.0).max(0.001); a.gain = fin(a.gain, 1.0).clamp(0.0, 8.0); a.pitch = fin(a.pitch, 0.0).clamp(-48.0, 48.0); if a.tempo.is_some_and(|t| !(t.is_finite() && (10.0..=600.0).contains(&t))) { a.tempo = None; } } }
@@ -88,6 +106,21 @@ mod test {
         let mut s = Song::new(); let c = s.add_channel("Lead", Device::new("wave").with(&[("f_cut", 900.0)])); let p = s.patterns[0].id; for i in [0, 4, 8, 12] { assert!(s.toggle_step(p, c, i)); } assert!(!s.toggle_step(p, c, 4)); s.add_clip(What::Pattern(p), 0, 0); s.add_effect(MASTER, Device::new("limiter")); s.add_curve("Cut", Aim::Knob(c, 3), 0.4, 3840);
         s.device_mut(c).unwrap().outside = Some(Box::new(Outside { state: Arc::new((0..=255).collect()), ..Default::default() }));
         let t = s.write(); let u = Song::read(&t).unwrap(); assert_eq!(s, u); assert_eq!(u.pattern(p).unwrap().of(c).len(), 3); assert!(undo::same(&s, &u));
+    }
+    #[test] fn sidechain_does_not_allow_back_edge_or_mutual_cycle() {
+        let mut s = Song::new();
+        let a=s.add_track("A"); let b=s.add_track("B");
+        let x=s.add_effect(a,Device::new("comp")).unwrap();
+        let y=s.add_effect(b,Device::new("comp")).unwrap();
+        assert!(s.route(a,b));
+        assert!(!s.set_sidechain(x,Some(b)));
+        assert!(s.set_sidechain(y,Some(a)));
+        assert!(s.route(a,MASTER));
+        assert!(!s.set_sidechain(x,Some(b)));
+        s.slot_mut(x).unwrap().side=Some(b); // corrupt legacy file
+        s.mend();
+        assert!(s.slot(x).unwrap().1.side.is_none() || s.slot(y).unwrap().1.side.is_none());
+        assert!(s.set_sidechain(x,None));
     }
     #[test] fn rings() { let mut s = Song::new(); let (a, b, c) = (s.add_track("A"), s.add_track("B"), s.add_track("C")); assert!(s.route(a, b)); assert!(s.send(b, c, 0.5)); assert!(!s.route(c, a)); assert!(!s.send(c, b, 1.0)); s.remove_track(b); assert_eq!(s.track(a).unwrap().out, Some(MASTER)); }
     #[test] fn broken_files() { for bad in ["", "{}", "[1,2]", "{\"version\":99}"] { assert!(Song::read(bad).is_err()); }

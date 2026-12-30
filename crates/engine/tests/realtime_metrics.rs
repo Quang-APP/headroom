@@ -22,3 +22,25 @@ fn zero_frame_plan_setup_is_not_a_device_callback() {
     assert_eq!(core.shared.master.as_ref().unwrap().at(),128);
     assert!(l.iter().chain(r.iter()).all(|v|v.is_finite()));
 }
+
+#[test]
+fn cyclic_route_is_rejected_before_realtime_workers() {
+    let (mut engine,mut core)=Engine::new(48000.0,2,Roots::default(),Arc::new(Nobody),false,||{});
+    let mut song=Song::new();
+    let a=song.add_track("A"); let b=song.add_track("B");
+    let slot=song.add_effect(a,Device::new("comp")).unwrap();
+    assert!(song.route(a,b));
+    song.slot_mut(slot).unwrap().side=Some(b); // bypass UI/model validator
+    engine.sync(&song,Mode::Song);
+    assert!(engine.render_issues().iter().any(|r|r.contains("cycle")));
+    engine.play(true);
+    let mut l=[0.;128];let mut r=l;
+    for _ in 0..10 { core.render(&mut l,&mut r,None); }
+    assert!(l.iter().chain(&r).all(|v| *v==0.));
+    song.slot_mut(slot).unwrap().side=Some(a); // corrupt self sidechain
+    engine.sync(&song,Mode::Song);
+    assert!(engine.render_issues().iter().any(|r|r.contains("cycle")));
+    song.slot_mut(slot).unwrap().side=None;
+    engine.sync(&song,Mode::Song);
+    assert!(engine.render_issues().is_empty());
+}

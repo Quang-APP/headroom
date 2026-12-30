@@ -94,8 +94,8 @@ impl Map {
     pub fn go(&self) -> u32 { let n = self.ask.load(Relaxed).wrapping_add(1); self.ask.store(n, SeqCst); if self.asleep.load(SeqCst) != 0 { self.wake.wake(&self.ask, true); } n }
     /// Waits for the plugin. False when it took too long.
     pub fn back(&self, n: u32, most: Duration) -> bool {
-        for _ in 0..400 { if self.done.load(Acquire) == n { return true; } std::hint::spin_loop(); }
-        let end = Instant::now() + most;
+        let end=Instant::now()+most;
+        for i in 0..400 { if self.done.load(Acquire)==n{return true;} if i&31==0&&Instant::now()>=end{return false;} std::hint::spin_loop(); }
         loop { let d = self.done.load(SeqCst); if d == n { return true; } let now = Instant::now(); if now >= end || self.state.load(Relaxed) == GONE { return false; } self.waiting.store(1, SeqCst); if self.done.load(SeqCst) == d { self.wake.sleep(&self.done, d, end - now, false); } self.waiting.store(0, SeqCst); }
     }
     /// The plugin's side: waits for the next round.

@@ -99,21 +99,58 @@ fn chunks(path: &Path) -> (Option<u8>, Option<(u32,u32)>, Option<f32>) {
     }o
 }
 
+/// Cooperative editor/MCP save lock. A hidden zero-byte lock is retained so
+/// all processes lock the same inode; OS releases it if a process exits.
+pub fn lock_project(path: &Path) -> Result<fs::File, String> {
+    let mut name=std::ffi::OsString::from(".");
+    name.push(path.file_name().ok_or("Project filename missing")?);
+    name.push(".lock");
+    let lock=path.with_file_name(name);
+    if fs::symlink_metadata(&lock).is_ok_and(|m| m.file_type().is_symlink()) {
+        return Err("Project lock is a symbolic link".into());
+    }
+    let f=fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(lock).map_err(|e|e.to_string())?;
+    f.try_lock().map_err(|_|"Project is being saved by another instance. Try again.".to_owned())?;
+    Ok(f)
+}
+static TEMP_WRITE: std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(0);
+/// Stage independent writes beside destination and never overwrite a new
+/// output accidentally. Existing files require the exact last-read revision.
+pub fn write_project(path:&Path, contents:&str, expected:Option<&str>)->Result<(),String>{
+    let _lock=lock_project(path)?;
+    let e=|e:std::io::Error|e.to_string();
+    match (fs::symlink_metadata(path),expected) {
+        (Ok(m),Some(old)) if m.is_file()&&!m.file_type().is_symlink()=>{
+            if fs::read_to_string(path).map_err(e)?!=old{return Err("Project changed on disk. Reopen it or Save As a new file.".into());}
+        }
+        (Ok(_),_)=>return Err("Project already exists. Reopen it or choose a new file.".into()),
+        (Err(err),None) if err.kind()==std::io::ErrorKind::NotFound=>{},
+        (Err(err),_)=>return Err(format!("Project changed on disk: {err}")),
+    }
+    let n=TEMP_WRITE.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
+    let tmp=path.with_file_name(format!(".headroom-write-{}-{n}",std::process::id()));
+    let result=(|| {
+        let mut f=fs::OpenOptions::new().write(true).create_new(true).open(&tmp).map_err(e)?;
+        f.write_all(contents.as_bytes()).map_err(e)?;f.sync_all().map_err(e)?;drop(f);
+        if expected.is_some(){
+            // The lock excludes other Headroom writers. Recheck immediately
+            // before publish in case an unrelated editor touched the file.
+            if fs::read_to_string(path).map_err(e)?!=expected.unwrap(){return Err("Project changed on disk. Reopen it or Save As a new file.".into());}
+            fs::rename(&tmp,path).map_err(e)?;
+        }else{fs::hard_link(&tmp,path).map_err(e)?;}
+        #[cfg(unix)] if let Some(parent)=path.parent(){let _=fs::File::open(parent).and_then(|p|p.sync_all());}
+        Ok(())
+    })();
+    let _=fs::remove_file(tmp);result
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)] pub enum Kind { Wav16, Wav24, Wav32, Flac, Ogg, Mp3 }
 impl Kind { pub fn ext(self) -> &'static str { match self { Kind::Wav16 | Kind::Wav24 | Kind::Wav32 => "wav", Kind::Flac => "flac", Kind::Ogg => "ogg", Kind::Mp3 => "mp3" } } }
 /// Writes a sound file. A half-written file never takes the place of a good one.
 pub fn write(path: &Path, l: &[f32], r: &[f32], sr: u32, kind: Kind) -> Result<(), String> {
-    let tmp = path.with_extension(format!("{}.part", kind.ext())); let e = |e: std::io::Error| e.to_string(); let mut rng = dsp::util::Rng::new(77);
-    // Two dice make the rounding of 16 bits inaudible.
-    let mut dither = |x: f32, top: f32| ((x.clamp(-1.0, 1.0) * top + rng.unit() - rng.unit()).round()).clamp(-top - 1.0, top) as i32;
-    match kind {
-        Kind::Wav16 | Kind::Wav24 | Kind::Wav32 => { let by = match kind { Kind::Wav16 => 2u32, Kind::Wav24 => 3, _ => 4 }; let fl = kind == Kind::Wav32; let data = l.len() as u32 * 2 * by; let mut f = std::io::BufWriter::new(fs::File::create(&tmp).map_err(e)?); let mut h = vec![]; h.extend(b"RIFF"); h.extend((36 + data).to_le_bytes()); h.extend(b"WAVEfmt "); h.extend(16u32.to_le_bytes()); h.extend(if fl { 3u16 } else { 1 }.to_le_bytes()); h.extend(2u16.to_le_bytes()); h.extend(sr.to_le_bytes()); h.extend((sr * 2 * by).to_le_bytes()); h.extend((2 * by as u16).to_le_bytes()); h.extend((by as u16 * 8).to_le_bytes()); h.extend(b"data"); h.extend(data.to_le_bytes()); f.write_all(&h).map_err(e)?;
-            for i in 0..l.len() { for x in [l[i], r[i]] { match kind { Kind::Wav16 => f.write_all(&(dither(x, 32767.0) as i16).to_le_bytes()), Kind::Wav24 => f.write_all(&((x.clamp(-1.0, 1.0) * 8388607.0).round() as i32).to_le_bytes()[..3]), _ => f.write_all(&x.to_le_bytes()) }.map_err(e)?; } } f.flush().map_err(e)?; }
-        Kind::Flac => { use flacenc::component::BitRepr; use flacenc::error::Verify; let mut v = Vec::with_capacity(l.len() * 2); for i in 0..l.len() { for x in [l[i], r[i]] { v.push((x.clamp(-1.0, 1.0) * 8388607.0).round() as i32); } } let c = flacenc::config::Encoder::default().into_verified().map_err(|e| format!("{e:?}"))?; let src = flacenc::source::MemSource::from_samples(&v, 2, 24, sr as usize); let mut s = flacenc::encode_with_fixed_block_size(&c, src, c.block_size).map_err(|e| format!("{e:?}"))?; /* The last block is shorter and does not count; some readers trip over it otherwise. */ s.stream_info_mut().set_block_sizes(c.block_size, c.block_size).map_err(|e| format!("{e:?}"))?; let mut sink = flacenc::bitsink::ByteSink::new(); s.write(&mut sink).map_err(|e| format!("{e:?}"))?; fs::write(&tmp, sink.as_slice()).map_err(e)?; }
-        Kind::Ogg => { use std::num::{NonZeroU32, NonZeroU8}; let f = std::io::BufWriter::new(fs::File::create(&tmp).map_err(e)?); let mut b = vorbis_rs::VorbisEncoderBuilder::new(NonZeroU32::new(sr).ok_or("rate")?, NonZeroU8::new(2).unwrap(), f).map_err(|e| e.to_string())?; b.bitrate_management_strategy(vorbis_rs::VorbisBitrateManagementStrategy::QualityVbr { target_quality: 0.7 }); let mut enc = b.build().map_err(|e| e.to_string())?; for (a, c) in l.chunks(2048).zip(r.chunks(2048)) { enc.encode_audio_block([a, c]).map_err(|e| e.to_string())?; } enc.finish().map_err(|e| e.to_string())?; }
-        Kind::Mp3 => { use mp3lame_encoder::{Bitrate, Builder, DualPcm, FlushNoGap, Quality}; let mut b = Builder::new().ok_or("mp3")?; let m = |e| format!("{e:?}"); b.set_num_channels(2).map_err(m)?; b.set_sample_rate(sr).map_err(m)?; b.set_brate(Bitrate::Kbps320).map_err(m)?; b.set_quality(Quality::Best).map_err(m)?; let mut enc = b.build().map_err(m)?; let mut out = Vec::with_capacity(mp3lame_encoder::max_required_buffer_size(l.len()) + 8192); let n = enc.encode(DualPcm { left: l, right: r }, out.spare_capacity_mut()).map_err(|e| format!("{e:?}"))?; unsafe { out.set_len(out.len() + n) }; out.reserve(8192); let n = enc.flush::<FlushNoGap>(out.spare_capacity_mut()).map_err(|e| format!("{e:?}"))?; unsafe { out.set_len(out.len() + n) }; fs::write(&tmp, out).map_err(e)?; }
-    }
-    fs::rename(&tmp, path).map_err(e)
+    let mut writer=crate::encode::AudioWriter::new(path,sr,kind)?;
+    writer.block(l,r)?;
+    writer.finish(true)
 }
 
 unsafe extern "C" { fn headroom_stretch(l: *const f32, r: *const f32, n: i32, ol: *mut f32, or: *mut f32, m: i32, semis: f32, sr: f32) -> i32; }
@@ -359,9 +396,9 @@ fn fetch(a: &Ask, roots: &Roots, have: &Mutex<MediaCache>, guard: Option<&MediaG
             let ratio_f = *ratio as f64 / 1e6;
             if guard.is_some_and(|g| ratio_f <= 0.0 || s.len() as f64 * ratio_f > s.sr as f64 * g.max_seconds as f64) { Got::Failed("Time-stretched media exceeds configured duration limit".into()) } else {
             let wanted_tempo=(*tempo>0).then_some(*tempo as f32/100.0);
-            if *ratio==1_000_000&&*semis==0&&!*rev&&(s.tempo==wanted_tempo||guard.is_some()){
-                // Offline playback's AudioWay already stores tempo-follow behavior;
-                // Sample.tempo is only metadata. Desktop paths keep their exact metadata.
+            if *ratio==1_000_000&&*semis==0&&!*rev{
+                // The fitted tempo belongs to the per-channel playback state.
+                // Share source PCM for unity transforms, without copying metadata.
                 Got::Sample(s)
             }else{
                 let bytes=((s.len()as f64*ratio_f).round()as usize).max(1).saturating_mul(8);

@@ -110,7 +110,7 @@ pub fn drop_on(ui: &Ui, st: &mut Studio, r: Rect, ok: impl Fn(&Cargo) -> bool) -
 fn drops(ctx: &egui::Context, st: &mut Studio, full: Rect) {
     let (over, files) = ctx.input(|i| (!i.raw.hovered_files.is_empty(), i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).filter(|p| p.is_file()).collect::<Vec<_>>()));
     if over { let t = theme(); let p = ctx.layer_painter(egui::LayerId::new(Order::Tooltip, Id::unique("drop"))); p.rect_filled(full, 12.0, t.table.gamma_multiply(0.75)); p.text(full.center(), Align2::CENTER_CENTER, tr("Drop sounds or a song"), bold(20.0), t.text); }
-    let mut t = 0; for f in files { if f.extension().is_some_and(|e| e == crate::EXT) { st.act(Act::OpenAt(f)); return; } if crate::library::is_sound(&f) || crate::library::is_set(&f) { if engine::files::read(&f).is_ok_and(|s| s.secs() > 2.5) { let lane = st.song.clips.iter().map(|c| c.lane + 1).max().unwrap_or(0); if let Some(c) = st.add_clip_file(&f, lane, t) { t = st.song.clips.iter().find(|x| x.id == c).map_or(0, |c| c.end()); } } else { st.add(&Cargo::File(f)); } st.commit(); } }
+    if let Some(f)=files.iter().find(|f|f.extension().is_some_and(|e|e==crate::EXT)){st.act(Act::OpenAt(f.clone()));return;}st.import_dropped(files.into_iter().filter(|f|crate::library::is_sound(f)||crate::library::is_set(f)).collect());
 }
 pub fn color_of(c: u8) -> Color32 { hue(c) }
 pub fn script(st: &mut Studio, ctx: &egui::Context, a: &str, b: &str) { dialogs::script(st, ctx, a, b); }

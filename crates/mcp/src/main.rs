@@ -170,17 +170,29 @@ fn read_frame(r: &mut impl BufRead) -> io::Result<Option<Frame>> {
         Err(e) => Frame::Bad(format!("Invalid JSON: {e}")),
     }))
 }
+fn write_rpc(writer:&Mutex<io::BufWriter<io::Stdout>>,response:&Value)->io::Result<()>{
+    let mut w=writer.lock().map_err(|_|io::Error::other("stdout lock poisoned"))?;
+    serde_json::to_writer(&mut *w,response)?;
+    w.write_all(b"\n")?;
+    w.flush()
+}
 fn serve(mut session: Session) -> io::Result<()> {
     let (tx, rx) = mpsc::sync_channel::<Frame>(8);
     let pending: Arc<Mutex<HashMap<String, Arc<AtomicBool>>>> =
         Arc::new(Mutex::new(HashMap::new()));
     let queued = pending.clone();
+    // Serialize responses from the normal dispatcher and overflow rejection.
+    // The reader never waits for queue capacity, so notifications/EOF are
+    // observed even when all eight queued calls are occupied.
+    let writer = Arc::new(Mutex::new(io::BufWriter::new(io::stdout())));
+    let overflow_writer = writer.clone();
     // One blocked reader thread handles cancellation/EOF during heavy work. No timer, polling or workers at idle.
     thread::Builder::new()
         .name("mcp-stdin".into())
         .spawn(move || {
             let mut reader = BufReader::new(io::stdin().lock());
             while let Ok(Some(frame)) = read_frame(&mut reader) {
+                let mut registered=None;
                 if let Frame::Json(ref v) = frame {
                     if v["jsonrpc"] == "2.0"
                         && v["method"] == "notifications/cancelled"
@@ -195,23 +207,35 @@ fn serve(mut session: Session) -> io::Result<()> {
                     }
                     if v["jsonrpc"] == "2.0" && v["method"] == "tools/call" {
                         if let Some(key) = request_key(&v["id"]) {
-                            queued
-                                .lock()
-                                .unwrap()
-                                .entry(key)
-                                .or_insert_with(|| Arc::new(AtomicBool::new(false)));
+                            let mut map=queued.lock().unwrap();
+                            if map.contains_key(&key) {
+                                drop(map);
+                                let id=v["id"].clone();
+                                if write_rpc(&overflow_writer,&error(id,-32600,"Duplicate request ID")).is_err(){break;}
+                                continue;
+                            }
+                            map.insert(key.clone(),Arc::new(AtomicBool::new(false)));
+                            registered=Some(key);
                         }
                     }
                 }
-                if tx.send(frame).is_err() {
-                    break;
+                match tx.try_send(frame) {
+                    Ok(())=>{},
+                    Err(mpsc::TrySendError::Disconnected(_))=>break,
+                    Err(mpsc::TrySendError::Full(frame))=>{
+                        if let Some(key)=registered{queued.lock().unwrap().remove(&key);}
+                        let reply=match frame{
+                            Frame::Json(v)=>v.get("id").map(|id|error(id.clone(),-32001,"Server queue is full; retry after active request completes")),
+                            Frame::Bad(msg)=>Some(error(Value::Null,-32700,msg)),
+                        };
+                        if let Some(reply)=reply{if write_rpc(&overflow_writer,&reply).is_err(){break;}}
+                    }
                 }
             }
             for cancel in queued.lock().unwrap().values() {
                 cancel.store(true, Ordering::Relaxed);
             }
         })?;
-    let mut writer = io::BufWriter::new(io::stdout().lock());
     let mut version = LATEST.to_owned();
     let mut initialized = false;
     let mut ready = false;
@@ -323,9 +347,7 @@ fn serve(mut session: Session) -> io::Result<()> {
             }
         };
         if let Some(r) = response {
-            serde_json::to_writer(&mut writer, &r)?;
-            writer.write_all(b"\n")?;
-            writer.flush()?
+            write_rpc(&writer,&r)?
         }
     }
     Ok(())

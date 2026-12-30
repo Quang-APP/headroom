@@ -1,6 +1,6 @@
 //! The knobs of instruments and effects, in windows that float over the rest.
 use super::{icons, rackview::{aim_menu, db_text, kind_icon, tiny_notes}, theme::*, widgets::*};
-use crate::{compare::{feeds, ways}, i18n::{find, tr}, presets, studio::*};
+use crate::{compare::ways, i18n::{find, tr}, presets, studio::*};
 use dsp::{P, Unit};
 use egui::{Align2, Color32, CornerRadius, Id as Eid, Order, Pos2, Rect, Sense, Stroke, Ui, pos2, vec2};
 use engine::build::Health;
@@ -31,7 +31,7 @@ fn head(ui: &mut Ui, st: &mut Studio, id: Id, d: &Device, p: &Panel) -> bool {
 fn has_side(k: &str) -> bool { matches!(k, "comp" | "pump" | "gate") }
 fn side(ui: &mut Ui, st: &mut Studio, id: Id, s: &Slot) {
     let own = st.song.slot(id).map_or(MASTER, |s| s.0.id); let name = s.side.and_then(|x| st.song.track(x)).map_or(tr("Listens to itself").to_string(), |t| format!("{} {}", tr("Listens to"), t.name)); let b = drop_button(ui, None, &name, tr("Listen to another track\nLet the kick push the bass away: put this on the bass and listen to the kick."));
-    popup(&b, 200.0, |ui| { ui.spacing_mut().item_spacing.y = 1.0; let mut set = None; if item_on(ui, None, tr("Itself"), "", s.side.is_none()).clicked() { set = Some(None); } for t in st.song.tracks.clone() { if t.id == own || t.id == MASTER || st.song.would_loop(own, t.id) && t.id != own && feeds(&st.song, own, t.id) { continue; } if item_on(ui, None, &t.name, "", s.side == Some(t.id)).clicked() { set = Some(Some(t.id)); } } if let Some(v) = set { st.song.slot_mut(id).unwrap().side = v; if v.is_some() && let Some(i) = st.song.device(id).and_then(|d| d.knob("side")) { st.song.device_mut(id).unwrap().v[i] = 1.0; } st.touch("Listen to a track", None); ui.close(); } });
+    popup(&b, 200.0, |ui| { ui.spacing_mut().item_spacing.y = 1.0; let mut set = None; if item_on(ui, None, tr("Itself"), "", s.side.is_none()).clicked() { set = Some(None); } for t in st.song.tracks.clone() { if !st.song.can_sidechain(own, t.id) { continue; } if item_on(ui, None, &t.name, "", s.side == Some(t.id)).clicked() { set = Some(Some(t.id)); } } if let Some(v) = set { if !st.song.set_sidechain(id,v) { return; } if v.is_some() && let Some(i) = st.song.device(id).and_then(|d| d.knob("side")) { st.song.device_mut(id).unwrap().v[i] = 1.0; } st.touch("Listen to a track", None); ui.close(); } });
 }
 fn preset_button(ui: &mut Ui, st: &mut Studio, id: Id, d: &Device) {
     let name = if d.kind == "keys" && !d.sound.is_empty() { crate::files::nice(std::path::Path::new(d.sound.split('#').next().unwrap_or(""))) } else if d.preset.is_empty() { tr("Presets").to_string() } else { find(&d.preset).to_string() }; let b = drop_button(ui, None, &name, tr("Presets\nReady-made sounds. Pick one, then turn the knobs."));

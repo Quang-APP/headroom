@@ -4137,3 +4137,39 @@ Gộp đoạn này vào cấu hình ứng dụng AI rồi khởi động lại �
 
 Client detected.
 Đã tìm thấy ứng dụng AI.
+
+Audio import queued
+Đã đưa âm thanh vào hàng đợi
+
+Audio imported
+Đã nhập âm thanh
+
+Recording lost {frames} input frames; inspect the take.
+Bản thu mất {frames} khung âm thanh; hãy kiểm tra lại.
+
+Audio command queue overloaded; playback stopped safely. Try a larger buffer.
+Hàng đợi âm thanh quá tải; đã dừng phát an toàn. Hãy tăng bộ đệm.
+
+MIDI recording lost events; recording stopped. Inspect the take.
+Bản thu mất sự kiện MIDI; đã dừng thu. Hãy kiểm tra lại.
+
+Too many overlapping audio clips on one channel; split them into separate channels.
+Quá nhiều clip âm thanh trùng nhau trên một kênh; hãy tách thành nhiều kênh.
+
+An export is already running.
+Đang có một tác vụ xuất âm thanh.
+
+Export destination already exists; choose another name.
+Đích xuất đã tồn tại; hãy chọn tên khác.
+
+Plugin misses: {p} · Command drops: {c} · MIDI events: {m} · Input frames: {f}
+Plugin trễ: {p} · Lệnh mất: {c} · Sự kiện MIDI: {m} · Khung đầu vào: {f}
+
+Neither PipeWire nor ALSA answered
+Không kết nối được PipeWire hoặc ALSA
+
+PipeWire isn't there yet
+PipeWire chưa sẵn sàng
+
+PipeWire closed the line
+PipeWire đã ngắt kết nối

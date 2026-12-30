@@ -22,7 +22,7 @@ impl Meter {
 #[derive(Default)] pub struct Shared { pub playing: AtomicBool, pub tick: AtomF, tick_hi: AtomF, /// Part of the time a block may take, 0 to 1.
     pub load: AtomF, pub peak_load: AtomF, pub late: AtomicU32, pub tempo: AtomF, pub master: Option<dsp::Tap>, pub blocks: AtomicU32, pub frames: AtomicU32, pub rate: AtomF, pub voices: AtomicU32, /// The preview still sounds.
     pub trying: AtomicBool, /// The channel that a keyboard on a cable plays.
-    pub hand: AtomicU32, pub in_peak: AtomF }
+    pub hand: AtomicU32, pub hand_pattern: AtomicU32, pub in_peak: AtomF, pub command_overruns: AtomicU32, pub recording_drops: AtomicU32, pub event_overruns: AtomicU32, pub tape_overruns: AtomicU32, pub emergency: AtomicBool }
 impl Shared {
     fn put_tick(&self, t: f64) { let hi = (t / 65536.0).floor(); self.tick_hi.set(hi as f32); self.tick.set((t - hi * 65536.0) as f32); }
     pub fn now(&self) -> f64 { self.tick_hi.get() as f64 * 65536.0 + self.tick.get() as f64 }
@@ -41,8 +41,8 @@ impl Unit {
 pub struct Buf { pub l: [f32; MAX], pub r: [f32; MAX] }
 impl Default for Buf { fn default() -> Self { Buf { l: [0.0; MAX], r: [0.0; MAX] } } }
 const NOTES: usize = 256;
-pub struct ChanState { pub unit: Option<Unit>, out: Buf, on: [Sounding; NOTES], n_on: usize, inbox: Vec<Ev>, events: Vec<Event>, vol: [Smooth; 2], first: bool, held: Vec<(u8, f32, f64, u32)>, arp_n: u32, rng: Rng, tapes: [Tape; 8], pub wave: Option<Arc<Sample>>, quiet: u32, pub busy: bool }
-impl ChanState { pub fn new(unit: Option<Unit>) -> Self { ChanState { unit, out: Buf::default(), on: [Sounding::default(); NOTES], n_on: 0, inbox: Vec::with_capacity(256), events: Vec::with_capacity(1024), vol: Default::default(), first: true, held: Vec::with_capacity(64), arp_n: 0, rng: Rng::new(4), tapes: Default::default(), wave: None, quiet: 0, busy: false } } }
+pub struct ChanState { pub unit: Option<Unit>, out: Buf, on: [Sounding; NOTES], n_on: usize, inbox: Vec<Ev>, events: Vec<Event>, vol: [Smooth; 2], first: bool, held: Vec<(u8, f32, f64, u32)>, arp_n: u32, rng: Rng, tapes: [Tape; 64], pub wave: Option<Arc<Sample>>, pub wave_tempo: Option<f32>, quiet: u32, pub busy: bool }
+impl ChanState { pub fn new(unit: Option<Unit>) -> Self { ChanState { unit, out: Buf::default(), on: [Sounding::default(); NOTES], n_on: 0, inbox: Vec::with_capacity(256), events: Vec::with_capacity(1024), vol: Default::default(), first: true, held: Vec::with_capacity(64), arp_n: 0, rng: Rng::new(4), tapes: [Tape::default();64], wave: None, wave_tempo: None, quiet: 0, busy: false } } }
 pub struct Chan { pub id: Id, pub strip: Arc<Knobs>, pub meter: Arc<Meter>, /// Heard at all, given mutes and solos.
     pub on: bool, pub seq: ChanSeq, pub arp: Arp, pub chord: Box<[i8]>, pub tune: i32, pub key: u8, pub audio: Option<AudioWay>, pub state: Option<Box<ChanState>>, pub fresh: bool }
 /// How a recording is read.
@@ -76,7 +76,7 @@ impl<T> Cells<T> { pub fn new(v: Vec<T>) -> Self { Cells(v.into_iter().map(Unsaf
 pub enum Cmd {
     Plan(Box<Plan>), Play(bool), /// Go to a tick.
     Seek(f64), /// A note from a keyboard, a mouse or a cable: channel and what.
-    Live(Id, Ev), Load(Id, Material), Wave(Id, Option<Arc<Sample>>), /// Plays a recording by itself, or stops it.
+    Live(Id, Ev), Load(Id, Material), Wave(Id, Option<Arc<Sample>>, Option<f32>), /// Plays a recording by itself, or stops it.
     Try(Option<Arc<Sample>>, f32), Click(bool), Panic, /// Keep the input.
     Record(bool), /// Beats to count before it starts.
     CountIn(u32), Wide(bool) }
@@ -84,14 +84,14 @@ pub enum Cmd {
 pub enum Trash { Plan(#[allow(dead_code)] Box<Plan>), Mat(#[allow(dead_code)] Material), Wave(#[allow(dead_code)] Option<Arc<Sample>>) }
 /// News for the screen.
 #[derive(Clone, Copy, Debug)] pub enum News { /// A live note began or ended at this tick, while playing.
-    Down(Id, u8, f32, f64), Up(Id, u8, f64), /// The count-in is over.
+    Down(Id, Id, bool, u8, f32, f64), Up(Id, u8, f64), /// The count-in is over.
     Go, End, /// A key of a keyboard on a cable, 0 when it is let go.
     Key(u8, f32), /// One of its knobs, 0 to 1.
     Turn(u8, f32) }
 
 #[derive(Clone, Copy, Default)] struct Seg { f0: usize, f1: usize, t0: f64, t1: f64, jump: bool }
 pub struct Core {
-    pub sr: f32, plan: Box<Plan>, pool: Pool, rx: Consumer<Cmd>, trash: Producer<Trash>, news: Producer<News>, pub shared: Arc<Shared>, playing: bool, tick: f64, jump: bool, /// Goes on when the song does not.
+    pub sr: f32, plan: Box<Plan>, pool: Pool, rx: Consumer<Cmd>, trash: Producer<Trash>, deferred_trash:Option<Trash>, news: Producer<News>, pub shared: Arc<Shared>, playing: bool, tick: f64, jump: bool, /// Goes on when the song does not.
     free: f64, count: f64, ids: u32, click: bool, tock: (f32, f32), tries: Option<Arc<Sample>>, try_pos: f64, try_g: f32, try_vol: f32, wide: bool, load: f32, pub offline: bool, input: Buf, rec: Option<Producer<[f32; 2]>>, recording: bool, stopping: bool, pub loop_song: bool, live: [(Id, u8, u32); 64], midi: Consumer<(u8, u8, u8)>, pedal: bool, kept: [bool; 128] }
 unsafe impl Send for Core {}
 
@@ -101,18 +101,26 @@ impl Core {
         let (tx, rx) = rtrb::RingBuffer::new(4096); let (tt, tr) = rtrb::RingBuffer::new(4096); let (nt, nr) = rtrb::RingBuffer::new(4096); let (rt, rr) = rtrb::RingBuffer::new((sr * 12.0) as usize);
         let (mt, mr) = rtrb::RingBuffer::new(1024); let shared = Arc::new(Shared { master: Some(dsp::Tap::new()), rate: AtomF::new(sr), tempo: AtomF::new(120.0), ..Default::default() });
         let plan = Box::new(Plan { chans: Cells::new(vec![]), tracks: Cells::new(vec![]), levels: vec![], bends: vec![], mode: Mode::Song, tempo: 120.0, len: PPQ as f64 * 4.0, round: None, beat: PPQ as f64, beats: 4, latency: 0, free: vec![] });
-        (Core { sr, plan, pool: Pool::new(threads, ready), rx, trash: tt, news: nt, shared, playing: false, tick: 0.0, jump: true, free: 0.0, count: 0.0, ids: 1, click: false, tock: (1.0, 0.0), tries: None, try_pos: 0.0, try_g: 0.0, try_vol: 1.0, wide: false, load: 0.0, offline: false, input: Buf::default(), rec: Some(rt), recording: false, stopping: false, loop_song: true, live: [(0, 0, 0); 64], midi: mr, pedal: false, kept: [false; 128] }, Ends { tx, trash: tr, news: nr, rec: rr, midi: mt })
+        (Core { sr, plan, pool: Pool::new(threads, ready), rx, trash: tt, deferred_trash:None, news: nt, shared, playing: false, tick: 0.0, jump: true, free: 0.0, count: 0.0, ids: 1, click: false, tock: (1.0, 0.0), tries: None, try_pos: 0.0, try_g: 0.0, try_vol: 1.0, wide: false, load: 0.0, offline: false, input: Buf::default(), rec: Some(rt), recording: false, stopping: false, loop_song: true, live: [(0, 0, 0); 64], midi: mr, pedal: false, kept: [false; 128] }, Ends { tx, trash: tr, news: nr, rec: rr, midi: mt })
     }
-    pub fn throw(&mut self, t: Trash) { if let Err(rtrb::PushError::Full(t)) = self.trash.push(t) { std::mem::forget(t); } }
+    fn throw(&mut self,t:Trash){
+        if let Err(rtrb::PushError::Full(t))=self.trash.push(t){
+            // Only the producer can fill this ring; obey() reserves capacity
+            // before each command and extras() checks before retiring a preview.
+            // Retain one exceptional retirement instead of leaking it.
+            debug_assert!(self.deferred_trash.is_none());
+            self.deferred_trash=Some(t);
+        }
+    }
 
     /// Fills the buffers, whatever their length.
     pub fn render(&mut self, l: &mut [f32], r: &mut [f32], input: Option<(&[f32], &[f32])>) {
-        quiet_floats(); let t0 = Instant::now(); let n = l.len(); let mut at = 0;
-        self.obey(); self.keys();
+        quiet_floats(); let t0 = Instant::now(); let n = l.len(); let mut at = 0;let deadline=(!self.offline).then(||t0+std::time::Duration::from_secs_f64(n as f64/self.sr.max(1.)as f64*0.85));
+        self.obey(); self.keys(); if self.shared.emergency.swap(false,Relaxed){self.playing=false;self.recording=false;self.stop_all();}
         while at < n {
             let m = (n - at).min(MAX);
             match input { Some((a, b)) if a.len() >= at + m && b.len() >= at + m => { self.input.l[..m].copy_from_slice(&a[at..at + m]); self.input.r[..m].copy_from_slice(&b[at..at + m]); } _ => { self.input.l[..m].fill(0.0); self.input.r[..m].fill(0.0); } }
-            self.block(&mut l[at..at + m], &mut r[at..at + m]); at += m;
+            self.block(&mut l[at..at + m], &mut r[at..at + m],deadline); at += m;
         }
         // A zero-frame call can install a plan, but it is not an audio period.
         // Meter publication is part of the actual callback, so include it
@@ -129,10 +137,10 @@ impl Core {
 
     fn live(&mut self, ch: Id, ev: Ev) {
         let (playing, tick) = (self.playing && self.count <= 0.0, self.tick); let ids = &mut self.ids; let live = &mut self.live;
-                if let Some(c) = self.plan.chans.iter_mut().find(|c| c.id == ch) && let Some(s) = c.state.as_mut() && s.inbox.len() < 250 { match ev {
-                    Ev::On { key, vel, pan, fine, .. } => { *ids = ids.wrapping_add(1).max(1); if let Some(x) = live.iter_mut().find(|x| x.2 == 0) { *x = (ch, key, *ids); } s.inbox.push(Ev::On { id: *ids, key, vel, pan, fine }); if playing { let _ = self.news.push(News::Down(ch, key, vel, tick)); } }
+                if let Some(c)=self.plan.chans.iter_mut().find(|c|c.id==ch)&&let Some(s)=c.state.as_mut(){if s.inbox.len()>=250{self.shared.event_overruns.fetch_add(1,Relaxed);self.shared.emergency.store(true,Relaxed);return;}match ev {
+                    Ev::On { key, vel, pan, fine, .. } => { *ids = ids.wrapping_add(1).max(1); if let Some(x)=live.iter_mut().find(|x|x.2==0){*x=(ch,key,*ids);}else{self.shared.event_overruns.fetch_add(1,Relaxed);self.shared.emergency.store(true,Relaxed);return;}s.inbox.push(Ev::On { id: *ids, key, vel, pan, fine }); if playing { let (pat,pattern)=match self.plan.mode{Mode::Pattern(p)=>(p,true),_=>(self.shared.hand_pattern.load(Relaxed),false)}; if self.news.push(News::Down(ch,pat,pattern,key,vel,tick)).is_err(){self.shared.event_overruns.fetch_add(1,Relaxed);} } }
                     // The key stands in for the number.
-                    Ev::Off { id } => { for x in live.iter_mut() { if x.2 != 0 && x.0 == ch && x.1 == id as u8 { s.inbox.push(Ev::Off { id: x.2 }); x.2 = 0; } } if playing { let _ = self.news.push(News::Up(ch, id as u8, tick)); } }
+                    Ev::Off { id } => { for x in live.iter_mut() { if x.2 != 0 && x.0 == ch && x.1 == id as u8 { if s.inbox.len()<250{s.inbox.push(Ev::Off{id:x.2});}else{self.shared.event_overruns.fetch_add(1,Relaxed);self.shared.emergency.store(true,Relaxed);}x.2=0; } } if playing { if self.news.push(News::Up(ch,id as u8,tick)).is_err(){self.shared.event_overruns.fetch_add(1,Relaxed);} } }
                     e => s.inbox.push(e) } }
     }
     /// What came from keyboards on a cable since the last block.
@@ -147,18 +155,27 @@ impl Core {
     /// Lets a key go on every channel it sounds on, since another one may have been chosen meanwhile.
     fn lift(&mut self, k: u8) { for i in 0..self.live.len() { let x = self.live[i]; if x.2 != 0 && x.1 == k { self.live(x.0, Ev::Off { id: k as u32 }); } } }
     fn obey(&mut self) {
-        while let Ok(c) = self.rx.pop() { match c {
+        if let Some(t)=self.deferred_trash.take(){if let Err(rtrb::PushError::Full(t))=self.trash.push(t){self.deferred_trash=Some(t);return;}}
+        // Reserve one slot for a sample preview completing in this callback.
+        while self.trash.slots()>1 { let Ok(c)=self.rx.pop()else{break;}; match c {
             Cmd::Plan(p) => self.swap(p),
             Cmd::Play(on) => { if on != self.playing { self.playing = on; self.jump = true; if !on { self.count = 0.0; self.stopping = true; self.hush(); self.unbend(); } } }
             Cmd::Seek(t) => { self.tick = t.max(0.0); self.jump = true; if self.playing { self.hush(); } self.shared.put_tick(self.tick); }
             Cmd::Live(ch, ev) => self.live(ch, ev),
             Cmd::Load(id, m) => { let mut m = Some(m); let find = self.plan.chans.iter_mut().find(|c| c.id == id).and_then(|c| c.state.as_mut()).and_then(|s| s.unit.as_mut()); if let Some(u) = find { m = Some(u.dev.load(m.take().unwrap())); } if let Some(m) = m { self.throw(Trash::Mat(m)); } }
-            Cmd::Wave(id, w) => { let mut w = w; if let Some(s) = self.plan.chans.iter_mut().find(|c| c.id == id).and_then(|c| c.state.as_mut()) { std::mem::swap(&mut s.wave, &mut w); if s.wave.is_none() { s.tapes = Default::default(); } } self.throw(Trash::Wave(w)); }
+            Cmd::Wave(id, w, tempo) => { let mut w = w; if let Some(s) = self.plan.chans.iter_mut().find(|c| c.id == id).and_then(|c| c.state.as_mut()) { std::mem::swap(&mut s.wave, &mut w); s.wave_tempo=tempo; if s.wave.is_none() { s.tapes = [Tape::default();64]; } } self.throw(Trash::Wave(w)); }
             Cmd::Try(s, v) => { let old = std::mem::replace(&mut self.tries, s); self.try_pos = 0.0; self.try_g = 0.0; self.try_vol = v; self.throw(Trash::Wave(old)); }
             Cmd::Click(on) => self.click = on, Cmd::Record(on) => self.recording = on, Cmd::CountIn(b) => { self.count = b as f64 * self.plan.beat; }
             Cmd::Wide(on) => self.wide = on,
-            Cmd::Panic => { for c in self.plan.chans.iter_mut() { if let Some(s) = c.state.as_mut() { s.n_on = 0; s.held.clear(); s.inbox.clear(); s.inbox.push(Ev::Panic); s.tapes = Default::default(); } } for t in self.plan.tracks.iter_mut() { for s in &mut t.slots { if let Some(f) = &mut s.fx { f.unit.dev.reset(); } } } self.live = [(0, 0, 0); 64]; }
+            Cmd::Panic => self.stop_all()
         } }
+    }
+    fn stop_all(&mut self) {
+        for c in self.plan.chans.iter_mut() { if let Some(s)=c.state.as_mut() {
+            s.n_on=0;s.held.clear();s.inbox.clear();s.inbox.push(Ev::Panic);s.tapes=[Tape::default();64];
+        }}
+        for t in self.plan.tracks.iter_mut(){for s in &mut t.slots{if let Some(f)=&mut s.fx{f.unit.dev.reset();}}}
+        self.live=[(0,0,0);64];self.kept=[false;128];self.pedal=false;
     }
     /// Takes over what already sounds, so that a change in the song is never heard as a gap.
     fn swap(&mut self, mut p: Box<Plan>) {
@@ -178,7 +195,7 @@ impl Core {
     fn hush(&mut self) { for c in self.plan.chans.iter_mut() { if let Some(s) = c.state.as_mut() { for i in 0..s.n_on { if s.inbox.len() < 250 { s.inbox.push(Ev::Off { id: s.on[i].id }); } } s.n_on = 0; s.held.retain(|h| h.3 != 0); for t in &mut s.tapes { t.on = false; } } } }
     fn unbend(&mut self) { for (t, _) in &self.plan.bends { match t { Turn::Knob(k, i, _) | Turn::Level(k, i) | Turn::Pan(k, i) => k.auto[*i].set(f32::NAN), Turn::Tempo => {} } } }
 
-    fn block(&mut self, l: &mut [f32], r: &mut [f32]) {
+    fn block(&mut self,l:&mut[f32],r:&mut[f32],deadline:Option<Instant>){
         let n = l.len(); let mut segs = [Seg::default(); 6]; let mut ns = 0;
         // Curves first: they may turn the tempo.
         let mut tempo = self.plan.tempo;
@@ -197,13 +214,13 @@ impl Core {
         // Sound of the rack.
         let plan = &*self.plan; let (sr, wide) = (self.sr, self.wide); let ids = self.ids; let playing = moving && counting < n;
         let beat = if let Some(s) = segs.first() { (s.t0 - s.f0 as f64 * per) / PPQ as f64 } else { free / PPQ as f64 };
-        let song_beat = beat;
-        self.pool.run(plan.chans.len(), wide, &|i| { let c = unsafe { &mut *plan.chans.0[i].get() }; chan(c, n, segs, per, free, playing, sr, tempo, song_beat, ids.wrapping_add((i as u32) << 20)); });
+        let song_beat=beat;let tape_overruns=&self.shared.tape_overruns;let event_overruns=&self.shared.event_overruns;let emergency=&self.shared.emergency;
+        self.pool.run(plan.chans.len(), wide, &|i| { set_audio_deadline(deadline);let c=unsafe{&mut*plan.chans.0[i].get()};chan(c,n,segs,per,free,playing,sr,tempo,song_beat,ids.wrapping_add((i as u32)<<20),tape_overruns,event_overruns,emergency);set_audio_deadline(None); });
         self.ids = self.ids.wrapping_add(1024) & 0xF_FFFF;
         let input = &self.input;
-        for &(a, b) in &plan.levels { self.pool.run(b - a, wide, &|i| { let t = unsafe { &mut *plan.tracks.0[a + i].get() }; track(t, plan, input, n, sr, tempo, song_beat, playing); }); }
+        for &(a, b) in &plan.levels { self.pool.run(b - a, wide, &|i| { set_audio_deadline(deadline);let t=unsafe{&mut*plan.tracks.0[a+i].get()};track(t,plan,input,n,sr,tempo,song_beat,playing);set_audio_deadline(None); }); }
         if let Some(m) = plan.tracks.0.last() { let m = unsafe { &*m.get() }; if let Some(s) = &m.state { l.copy_from_slice(&s.out.l[..n]); r.copy_from_slice(&s.out.r[..n]); } } else { l.fill(0.0); r.fill(0.0); }
-        if self.recording { if let Some(p) = &mut self.rec { for i in counting..n { if self.playing { let _ = p.push([self.input.l[i], self.input.r[i]]); } } } } let ip = self.input.l[..n].iter().chain(&self.input.r[..n]).fold(0.0f32, |a, b| a.max(b.abs())); if ip > self.shared.in_peak.get() { self.shared.in_peak.set(ip); }
+        if self.recording { if let Some(p) = &mut self.rec { for i in counting..n { if self.playing { if p.push([self.input.l[i],self.input.r[i]]).is_err(){self.shared.recording_drops.fetch_add(1,Relaxed);} } } } } let ip = self.input.l[..n].iter().chain(&self.input.r[..n]).fold(0.0f32, |a, b| a.max(b.abs())); if ip > self.shared.in_peak.get() { self.shared.in_peak.set(ip); }
         self.extras(l, r, segs, per, counting);
         self.shared.put_tick(self.tick); self.shared.playing.store(self.playing, Relaxed);
         // Whatever happened before, nothing that is not a number leaves.
@@ -216,7 +233,7 @@ impl Core {
             if counting > 0 { let from = self.count + counting as f64 * per; let x = (from / beat).floor() * beat; if x > self.count - 1e-6 || from == x { let f = ((from - x) / per) as usize; if f < counting { hits[0] = (f, false); k = 1; } } }
             if self.click { for s in segs { let mut b = (s.t0 / beat).ceil(); while b * beat < s.t1 && k < 8 { hits[k] = (s.f0 + ((b * beat - s.t0) / per) as usize, b as i64 % self.plan.beats as i64 == 0); k += 1; b += 1.0; } } }
             let mut j = 0; for i in 0..l.len() { while j < k && hits[j].0 <= i { self.tock = (0.0, if hits[j].1 { 1760.0 } else { 1174.0 }); j += 1; } if self.tock.0 < 0.06 { let e = (-self.tock.0 * 90.0).exp() * 0.35; let v = sin1(self.tock.0 * self.tock.1) * e; l[i] += v; r[i] += v; self.tock.0 += 1.0 / sr; } } }
-        if let Some(s) = &self.tries { let step = s.sr as f64 / self.sr as f64; let end = s.len() as f64; for i in 0..l.len() { if self.try_pos >= end { break; } self.try_g += (1.0 - self.try_g) * 0.02; let y = s.at(self.try_pos); l[i] += y[0] * self.try_g * self.try_vol; r[i] += y[1] * self.try_g * self.try_vol; self.try_pos += step; } self.shared.trying.store(self.try_pos < end, Relaxed); if self.try_pos >= end { let old = self.tries.take(); self.throw(Trash::Wave(old)); } } else { self.shared.trying.store(false, Relaxed); }
+        if let Some(s) = &self.tries { let step = s.sr as f64 / self.sr as f64; let end = s.len() as f64; for i in 0..l.len() { if self.try_pos >= end { break; } self.try_g += (1.0 - self.try_g) * 0.02; let y = s.at(self.try_pos); l[i] += y[0] * self.try_g * self.try_vol; r[i] += y[1] * self.try_g * self.try_vol; self.try_pos += step; } self.shared.trying.store(self.try_pos < end, Relaxed); if self.try_pos>=end && self.trash.slots()>0 { let old=self.tries.take();self.throw(Trash::Wave(old)); } } else { self.shared.trying.store(false, Relaxed); }
     }
     pub fn set_rec(&mut self, on: bool) { self.recording = on; }
     pub fn latency(&self) -> usize { self.plan.latency }
@@ -226,9 +243,9 @@ impl Core {
 fn between<'a>(notes: &'a [SeqNote], a: f64, b: f64) -> &'a [SeqNote] { let i = notes.partition_point(|n| n.t < a - 1e-6); let j = notes.partition_point(|n| n.t < b - 1e-6); &notes[i..j.max(i)] }
 
 #[allow(clippy::too_many_arguments)]
-fn chan(c: &mut Chan, n: usize, segs: &[Seg], per: f64, free: f64, playing: bool, sr: f32, tempo: f32, beat: f64, mut ids: u32) {
+fn chan(c: &mut Chan, n: usize, segs: &[Seg], per: f64, free: f64, playing: bool, sr: f32, tempo: f32, beat: f64, mut ids:u32,tape_overruns:&AtomicU32,event_overruns:&AtomicU32,emergency:&AtomicBool){
     let Some(s) = c.state.as_mut() else { return }; let s = &mut **s; s.out.l[..n].fill(0.0); s.out.r[..n].fill(0.0); s.events.clear();
-    let push = |ev: &mut Vec<Event>, at: usize, e: Ev| { if ev.len() < 1000 { ev.push(Event { at: at as u32, ev: e }); } };
+    let push=|ev:&mut Vec<Event>,at:usize,e:Ev|{if ev.len()<1000{ev.push(Event{at:at as u32,ev:e});}else{event_overruns.fetch_add(1,Relaxed);emergency.store(true,Relaxed);}};
     // Ends of notes that sound already.
     let block = n as f64 * per; let mut i = 0; if playing || segs.is_empty() { let from = segs.first().map_or(0, |s| s.f0); while i < s.n_on { let x = &mut s.on[i]; if x.left <= block { let f = (from as f64 + x.left / per).max(0.0) as usize; push(&mut s.events, f.min(n - 1), Ev::Off { id: x.id }); s.n_on -= 1; s.on[i] = s.on[s.n_on]; } else { x.left -= block; i += 1; } } }
     // Live notes.
@@ -246,7 +263,7 @@ fn chan(c: &mut Chan, n: usize, segs: &[Seg], per: f64, free: f64, playing: bool
             if x.slide { push(&mut s.events, f, Ev::Slide { key: tuned(x.key, c.tune), secs: (x.len / per / sr as f64) as f32 }); return; }
             let len = x.len.min(most).max(1.0);
             if arp { if s.held.len() < 60 { s.held.push((x.key, x.vel, len + (t - g.t0), 0)); } return; }
-            for d in if c.chord.is_empty() { &[0i8][..] } else { &c.chord } { ids = ids.wrapping_add(1); let key = tuned(x.key, c.tune + *d as i32); push(&mut s.events, f, Ev::On { id: ids | 1 << 27, key, vel: x.vel, pan: x.pan, fine: x.fine }); let rest = len - (n - f) as f64 * per; if rest <= 0.0 { push(&mut s.events, (f + (len / per) as usize).min(n - 1).max(f), Ev::Off { id: ids | 1 << 27 }); } else if s.n_on < NOTES { s.on[s.n_on] = Sounding { id: ids | 1 << 27, left: rest, key }; s.n_on += 1; } }
+            for d in if c.chord.is_empty() { &[0i8][..] } else { &c.chord } { ids = ids.wrapping_add(1); let key=tuned(x.key,c.tune+*d as i32);let rest=len-(n-f)as f64*per;if (rest>0.&&s.n_on>=NOTES)||s.events.len()>=999{event_overruns.fetch_add(1,Relaxed);emergency.store(true,Relaxed);continue;}push(&mut s.events,f,Ev::On{id:ids|1<<27,key,vel:x.vel,pan:x.pan,fine:x.fine}); if rest <= 0.0 { push(&mut s.events, (f + (len / per) as usize).min(n - 1).max(f), Ev::Off { id: ids | 1 << 27 }); } else if s.n_on < NOTES { s.on[s.n_on] = Sounding { id: ids | 1 << 27, left: rest, key }; s.n_on += 1; } }
         };
         if g.t0 >= g.t1 { continue; }
         match &c.seq.solo { Some(notes) => { for x in between(notes, g.t0, g.t1) { fire(s, x, x.t, f64::MAX); } }
@@ -254,11 +271,11 @@ fn chan(c: &mut Chan, n: usize, segs: &[Seg], per: f64, free: f64, playing: bool
                 // The clip may show its pattern more than once.
                 let (a, b) = (g.t0.max(q.t) - q.t + q.off, g.t1.min(q.end) - q.t + q.off); let mut k = (a / q.round).floor(); while k * q.round < b { let base = k * q.round; for x in between(&q.notes, a - base, (b - base).min(q.round)) { let t = x.t + base - q.off + q.t; fire(s, x, t, q.end - t); } k += 1.0; } } }
     } }
-    if arp { arpeggio(c.arp, c.tune, s, n, segs, per, free, &mut ids, playing); }
+    if arp { arpeggio(c.arp,c.tune,s,n,segs,per,free,&mut ids,playing,event_overruns,emergency); }
     // By time, ends before beginnings.
     s.events.sort_unstable_by_key(|e| (e.at, match e.ev { Ev::Off { .. } | Ev::Stop | Ev::Panic => 0u8, Ev::Slide { .. } => 2, _ => 1 }));
     let calm = s.events.is_empty();
-    if let Some(way) = c.audio { tapes(way, &c.seq.waves, s, n, segs, per, sr, c.on); s.busy = s.tapes.iter().any(|t| t.on || t.g > 0.0); }
+    if let Some(way) = c.audio { tapes(way, &c.seq.waves, s, n, segs, per, sr, c.on,tape_overruns); s.busy = s.tapes.iter().any(|t| t.on || t.g > 0.0); }
     else if let Some(u) = &mut s.unit { u.turn(); if !calm || u.dev.busy() { s.busy = true; let cx = Ctx { sr, tempo, beat, playing, events: &s.events, side: None }; u.dev.run(&cx, &mut s.out.l[..n], &mut s.out.r[..n]); } else { s.busy = false; } }
     // Level and place.
     let v = if c.on { c.strip.get(0) } else { 0.0 }; let (a, b) = pan(c.strip.get(1)); let (a, b) = (a * v, b * v); if s.first { s.first = false; s.vol[0].jump(a); s.vol[1].jump(b); } else { s.vol[0].to(a, 512); s.vol[1].to(b, 512); }
@@ -267,24 +284,24 @@ fn chan(c: &mut Chan, n: usize, segs: &[Seg], per: f64, free: f64, playing: bool
 }
 #[inline] fn tuned(k: u8, d: i32) -> u8 { (k as i32 + d).clamp(0, 127) as u8 }
 #[allow(clippy::too_many_arguments)]
-fn arpeggio(a: Arp, tune: i32, s: &mut ChanState, n: usize, segs: &[Seg], per: f64, free: f64, ids: &mut u32, playing: bool) {
+fn arpeggio(a: Arp, tune: i32, s: &mut ChanState, n: usize, segs: &[Seg], per: f64, free: f64, ids:&mut u32,playing:bool,event_overruns:&AtomicU32,emergency:&AtomicBool){
     let whole = [Seg { f0: 0, f1: n, t0: free, t1: free + n as f64 * per, jump: false }]; let segs = if playing { segs } else { &whole }; let step = a.step as f64;
     for g in segs { let mut k = (g.t0 / step - 1e-9).ceil(); while k * step < g.t1 {
         let into = k * step - g.t0; let f = (g.f0 + (into / per) as usize).min(n - 1); let live = s.held.iter().filter(|h| h.2 > into).count(); if live == 0 { s.arp_n = 0; } else {
             let mut keys = [(0u8, 0.0f32); 60]; let mut m = 0; for h in s.held.iter().filter(|h| h.2 > into) { if !keys[..m].iter().any(|x| x.0 == h.0) { keys[m] = (h.0, h.1); m += 1; } } if a.way != 4 { keys[..m].sort_unstable_by_key(|k| k.0); }
             let all = m * a.octaves as usize; let i = s.arp_n as usize; let i = match a.way { 1 => all - 1 - i % all, 2 => { let r = (all * 2).saturating_sub(2).max(1); let q = i % r; if q < all { q } else { r - q } } 3 => s.rng.next() as usize % all, _ => i % all }; s.arp_n = s.arp_n.wrapping_add(1);
-            let (key, vel) = keys[i % m]; let key = tuned(key, tune + (i / m) as i32 * 12); *ids = ids.wrapping_add(1); let id = *ids | 1 << 26; if s.events.len() < 1000 { s.events.push(Event { at: f as u32, ev: Ev::On { id, key, vel, pan: 0.0, fine: 0.0 } }); }
+            let (key, vel) = keys[i % m]; let key = tuned(key, tune + (i / m) as i32 * 12); *ids = ids.wrapping_add(1); let id=*ids|1<<26;let left=step*a.gate as f64-(n-f)as f64*per;if (left>0.&&s.n_on>=NOTES)||s.events.len()>=999{event_overruns.fetch_add(1,Relaxed);emergency.store(true,Relaxed);k+=1.;continue;}s.events.push(Event{at:f as u32,ev:Ev::On{id,key,vel,pan:0.,fine:0.}});
             let left = step * a.gate as f64 - (n - f) as f64 * per; if left <= 0.0 { if s.events.len() < 1000 { s.events.push(Event { at: ((f as f64 + step * a.gate as f64 / per) as usize).min(n - 1) as u32, ev: Ev::Off { id } }); } } else if s.n_on < NOTES { s.on[s.n_on] = Sounding { id, left, key }; s.n_on += 1; } }
         k += 1.0; } let d = g.t1 - g.t0; for h in &mut s.held { if h.2 < f64::MAX { h.2 -= d; } } s.held.retain(|h| h.2 > 0.0); }
 }
 /// Recordings in the playlist.
 #[allow(clippy::too_many_arguments)]
-fn tapes(way: AudioWay, waves: &[Wave], s: &mut ChanState, n: usize, segs: &[Seg], per: f64, sr: f32, on: bool) {
-    let Some(w) = s.wave.clone() else { return }; let per_tick = if way.follow { w.tempo.map(|t| w.sr as f64 * 60.0 / t as f64 / PPQ as f64) } else { None }; let step_of = per_tick.map_or(w.sr as f64 / sr as f64 * way.speed, |p| p * per);
+fn tapes(way: AudioWay, waves: &[Wave], s: &mut ChanState, n: usize, segs: &[Seg], per: f64, sr: f32, on: bool,overruns:&AtomicU32) {
+    let Some(w) = s.wave.clone() else { return }; let per_tick = if way.follow { s.wave_tempo.map(|t| w.sr as f64 * 60.0 / t as f64 / PPQ as f64) } else { None }; let step_of = per_tick.map_or(w.sr as f64 / sr as f64 * way.speed, |p| p * per);
     for g in segs {
         if g.jump { for t in &mut s.tapes { t.on = false; } }
         if on { for v in waves { if v.t >= g.t1 { break; } if v.end <= g.t0 || s.tapes.iter().any(|t| t.on && t.clip == v.clip) { continue; }
-            let at = (g.t0 - v.t).max(0.0) + v.off; let pos = per_tick.map_or(at / per * step_of, |p| at * p); if let Some(t) = s.tapes.iter_mut().find(|t| !t.on && t.g <= 0.0) { *t = Tape { clip: v.clip, pos, at: 0.0, g: if g.t0 > v.t + 1.0 { 0.0 } else { 1.0 }, on: true }; if v.t > g.t0 { t.at = (v.t - g.t0) / per; } } } }
+            let at = (g.t0 - v.t).max(0.0) + v.off; let pos = per_tick.map_or(at / per * step_of, |p| at * p); if let Some(t) = s.tapes.iter_mut().find(|t| !t.on && t.g <= 0.0) { *t = Tape { clip: v.clip, pos, at: 0.0, g: if g.t0 > v.t + 1.0 { 0.0 } else { 1.0 }, on: true }; if v.t > g.t0 { t.at = (v.t - g.t0) / per; } } else {overruns.fetch_add(1,Relaxed);} } }
     }
     let first = segs.first().copied().unwrap_or_default();
     for t in &mut s.tapes { if !t.on && t.g <= 0.0 { continue; }
